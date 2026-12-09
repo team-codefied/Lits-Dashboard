@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev --host",
+    "prebuild": "npm run build --prefix ../../packages/shared",
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
