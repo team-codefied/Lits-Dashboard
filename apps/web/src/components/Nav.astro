@@ -1,6 +1,9 @@
 ---
 import Logo from './Logo';
 const { active } = Astro.props;
+// Web-only deploys (WEB_ONLY=1) have no /app, so send visitors to the pre-registration form instead.
+const webOnly = process.env.WEB_ONLY === '1';
+const preRegHref = webOnly ? '/#pre-register' : '/app/#/register';
 const links = [['Home', '/', 'home'], ['Features', '/features', 'features'], ['How It Works', '/how-it-works', 'how'], ['For Tradespeople', '/for-tradespeople', 'trade'], ['For Customers', '/for-customers', 'customers'], ['About', '/about', 'about']];
 ---
 <header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
@@ -12,8 +15,8 @@ const links = [['Home', '/', 'home'], ['Features', '/features', 'features'], ['H
       ))}
     </nav>
     <div class="hidden items-center gap-3 lg:flex">
-      <a href="/app/#/login" class="btn btn-outline rounded-full py-2">Log In</a>
-      <a href="/app/#/register" class="btn btn-primary rounded-full py-2">Pre-Register</a>
+      {!webOnly && <a href="/app/#/login" class="btn btn-outline rounded-full py-2">Log In</a>}
+      <a href={preRegHref} class="btn btn-primary rounded-full py-2">Pre-Register</a>
     </div>
     <button id="menu-btn" class="grid size-11 place-items-center rounded-lg border border-line lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
@@ -23,7 +26,7 @@ const links = [['Home', '/', 'home'], ['Features', '/features', 'features'], ['H
     <nav class="flex flex-col" aria-label="Mobile">
       {links.map(([l, h, k]) => <a href={h} class={`border-b border-line py-3 font-semibold ${active === k ? 'text-brand-600' : ''}`}>{l}</a>)}
     </nav>
-    <div class="mt-4 flex gap-3"><a href="/app/#/login" class="btn btn-outline flex-1">Log In</a><a href="/app/#/register" class="btn btn-primary flex-1">Pre-Register</a></div>
+    <div class="mt-4 flex gap-3">{!webOnly && <a href="/app/#/login" class="btn btn-outline flex-1">Log In</a>}<a href={preRegHref} class="btn btn-primary flex-1">Pre-Register</a></div>
   </div>
 </header>
 <script>
