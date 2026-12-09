@@ -5,9 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev --host",
-    "prebuild": "npm run build --prefix ../../packages/shared",
     "build": "astro build",
-    "prebuild:web": "npm run build --prefix ../../packages/shared",
     "build:web": "node scripts/build-web.mjs",
     "preview": "astro preview",
     "check": "astro check",
