@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "prisma generate && tsc -p tsconfig.json",
+    "build": "npm run build --prefix ../../packages/shared && prisma generate && tsc -p tsconfig.json",
     "start": "node dist/src/server.js",
     "db:start": "tsx scripts/dev-db.ts",
     "db:migrate": "prisma migrate deploy",
