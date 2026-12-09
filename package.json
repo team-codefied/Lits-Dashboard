@@ -1,0 +1,15 @@
+{
+  "name": "lits",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "db:start": "npm run db:start -w @lits/api",
+    "db:migrate": "npm run db:migrate -w @lits/api",
+    "db:seed": "npm run db:seed -w @lits/api",
+    "dev:api": "npm run dev -w @lits/api",
+    "dev:web": "npm run dev -w @lits/web",
+    "build": "npm run build -w @lits/shared && npm run build -w @lits/api && npm run build -w @lits/web",
+    "test": "npm run test -w @lits/api"
+  }
+}

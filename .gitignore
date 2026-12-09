@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-mobile
+.env
+apps/api/.pgdata
+apps/api/src/generated
+apps/api/uploads
+.pg.log
+apps/web/android/app/build
+apps/web/android/.gradle
+.astro
+LITS-debug.apk
+Design
+apps/web/ios/App/CapApp-SPM/symlinks
+*.log

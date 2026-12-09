@@ -1,0 +1,21 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import Hero from '../components/Hero.astro';
+import PhoneMock from '../components/PhoneMock.astro';
+import Strip from '../components/Strip.astro';
+import Split from '../components/Split.astro';
+import Steps from '../components/Steps.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { MapPin, Scale, ShieldCheck, Zap, UserPlus, Layers, Search, BadgeCheck } from 'lucide-solid';
+---
+<SiteLayout title="Find, Compare, Connect with Local Trade Suppliers" description="LITS helps tradespeople and customers find local electrical suppliers, compare products and stock, and send enquiries directly." active="home">
+  <Hero tag="Local Intelligent Trade Search" secondaryHref="/features" secondary="Explore Features">
+    <Fragment slot="title">Find. Compare. <span class="text-brand-500">Connect.</span></Fragment>
+    <Fragment slot="text">Electrical suppliers, locally. For the trade, by the trade. Search products, check availability and enquire with trusted suppliers near you.</Fragment>
+    <Fragment slot="visual"><PhoneMock variant="home" class="-rotate-3" /><PhoneMock variant="map" class="mt-10 hidden sm:block rotate-3" /></Fragment>
+  </Hero>
+  <Strip items={[{ icon: MapPin, title: 'Local Suppliers', text: 'Discover suppliers near you' }, { icon: Scale, title: 'Compare Products', text: 'Prices, stock and brands side by side' }, { icon: ShieldCheck, title: 'Verified Businesses', text: 'Checked by the LITS team' }, { icon: Zap, title: 'Quick Enquiries', text: 'Request quotes in seconds' }]} />
+  <Split eyebrow="Built for the trade" title="Everything you need," hl="from local suppliers" text="Tradespeople source materials, suppliers showcase stock and manage enquiries, and customers find trusted professionals — all in one place." points={['Search local suppliers and products', 'Check stock and availability', 'Send enquiries and receive quotations', 'Track your activity and grow your network']} />
+  <Steps title="Get started in" hl="four steps" sub="From sign-up to your first quote in minutes." steps={[{ icon: UserPlus, title: 'Sign Up', text: 'Create your free account.' }, { icon: Layers, title: 'Choose Your Role', text: 'Tradesperson, supplier or customer.' }, { icon: Search, title: 'Search & Compare', text: 'Find local suppliers and products.' }, { icon: BadgeCheck, title: 'Connect & Trade', text: 'Enquire, get quotes and order.' }]} />
+  <CtaBand title="Get Early Access to" hl="LITS" text="Pre-register today and be among the first to find and connect with local trade suppliers." />
+</SiteLayout>

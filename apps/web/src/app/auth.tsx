@@ -1,0 +1,225 @@
+import { createSignal, For, Show, onMount, onCleanup } from 'solid-js';
+import { HardHat, Store, Users, Check, Mail, Lock, Eye, EyeOff, User as UserIcon, Phone, ArrowRight, ArrowLeft, ShieldCheck } from 'lucide-solid';
+import { registerSchema, loginSchema, resetPasswordSchema, type AuthTokens } from '@lits/shared';
+import Logo from '../components/Logo';
+import { navigate, query, back } from '../lib/router';
+import { ApiError } from '../lib/api';
+import { Field, Spinner, toast, errMsg } from '../lib/ui';
+import { client, refreshBadges } from './state';
+
+const roles = [
+  { id: 'TRADESPERSON', title: 'Tradesperson', icon: HardHat, text: 'Find local suppliers, products and availability.', points: ['Search local suppliers', 'Compare products', 'Check stock & availability', 'Send enquiries'] },
+  { id: 'SUPPLIER', title: 'Supplier', icon: Store, text: 'Grow your business and reach more customers.', points: ['Create your business profile', 'Showcase products', 'Manage enquiries', 'Grow your local customer base'] },
+  { id: 'CUSTOMER', title: 'Customer', icon: Users, text: 'Browse products and find trusted suppliers.', points: ['Discover local suppliers', 'View products and pricing', 'Compare options', 'Contact suppliers easily'] },
+] as const;
+
+const DarkBg = (p: { children: any }) => (
+  <div class="relative min-h-dvh overflow-hidden bg-navy-950 text-white" style="background-image:radial-gradient(70% 40% at 50% 0%,#1a2f55 0,transparent 70%),radial-gradient(40% 30% at 90% 100%,#fdb91333 0,transparent 70%)"><div class="relative mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 safe-top safe-bottom">{p.children}</div></div>
+);
+
+export function Splash() {
+  onMount(() => { const t = setTimeout(() => navigate(client.user ? '/' : '/role', true), 1600); onCleanup(() => clearTimeout(t)); });
+  return (
+    <DarkBg>
+      <div class="flex flex-1 flex-col items-center justify-center"><Logo dark size={64} /></div>
+      <div class="pb-14 text-center"><div class="mx-auto mb-6 h-1 w-24 rounded-full bg-brand-500" /><h1 class="text-3xl font-extrabold">Find. Compare. <span class="text-brand-500">Connect.</span></h1><p class="mt-3 text-slate-300">Electrical suppliers, locally.<br />For the trade, by the trade.</p></div>
+    </DarkBg>
+  );
+}
+
+export function RoleSelect() {
+  const [role, setRole] = createSignal<string>('TRADESPERSON');
+  return (
+    <DarkBg>
+      <div class="flex flex-col items-center pt-8"><Logo dark size={40} />
+        <div class="mt-6 flex gap-2" aria-hidden="true"><span class="h-1 w-14 rounded-full bg-brand-500" /><span class="h-1 w-14 rounded-full bg-white/20" /><span class="h-1 w-14 rounded-full bg-white/20" /></div>
+        <h1 class="mt-5 text-4xl font-extrabold">Choose your <span class="text-brand-500">role</span></h1><p class="mt-2 text-center text-slate-300">Join the right community and get started with LITS.</p>
+      </div>
+      <div class="mt-6 space-y-3" role="radiogroup" aria-label="Choose your role">
+        <For each={roles}>{(r) => (
+          <button role="radio" aria-checked={role() === r.id} onClick={() => setRole(r.id)} class={`relative w-full rounded-2xl border p-4 text-left transition ${role() === r.id ? 'border-brand-500 bg-brand-500/10' : 'border-white/10 bg-white/5'}`}>
+            <div class="flex gap-3"><span class="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-500 text-navy-900"><r.icon size={26} /></span>
+              <div><h2 class="text-lg font-bold">{r.title}</h2><p class="text-sm text-slate-300">{r.text}</p>
+                <ul class="mt-2 grid gap-1 text-sm">{r.points.map((p) => <li class="flex items-center gap-2"><span class="grid size-4 place-items-center rounded-full bg-brand-500 text-navy-900"><Check size={11} stroke-width={4} /></span>{p}</li>)}</ul></div></div>
+          </button>
+        )}</For>
+      </div>
+      <button class="btn btn-primary mt-6 w-full justify-between py-4 text-base" onClick={() => navigate(`/register?role=${role()}`)}>Continue <ArrowRight /></button>
+      <p class="py-6 text-center text-slate-300">Already have an account? <a href="#/login" class="font-bold text-brand-500">Sign In</a></p>
+    </DarkBg>
+  );
+}
+
+const Steps = (p: { step: 1 | 2 | 3 }) => (
+  <ol class="my-6 flex items-center justify-center gap-0" aria-label="Progress">
+    <For each={['Role', 'Details', 'Verify']}>{(l, i) => (
+      <li class="flex items-center"><div class="flex flex-col items-center gap-1"><span class={`grid size-8 place-items-center rounded-full text-sm font-bold ${i() + 1 <= p.step ? 'bg-brand-500' : 'bg-slate-100 text-slate-500'}`}>{i() + 1 < p.step ? <Check size={16} stroke-width={3} /> : i() + 1}</span><span class={`text-xs ${i() + 1 === p.step ? 'font-bold' : 'text-muted'}`}>{l}</span></div>{i() < 2 && <span class={`mx-2 mb-5 h-0.5 w-14 ${i() + 1 < p.step ? 'bg-brand-500' : 'bg-slate-200'}`} />}</li>
+    )}</For>
+  </ol>
+);
+
+const PwInput = (p: { value: string; onInput: (v: string) => void; autocomplete?: string; placeholder?: string }) => {
+  const [show, setShow] = createSignal(false);
+  return <div class="relative"><Lock size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10 pr-11" type={show() ? 'text' : 'password'} value={p.value} onInput={(e) => p.onInput(e.currentTarget.value)} autocomplete={p.autocomplete ?? 'current-password'} placeholder={p.placeholder ?? 'Password'} /><button type="button" class="absolute right-1 top-1 grid size-10 place-items-center text-slate-500" onClick={() => setShow(!show())} aria-label={show() ? 'Hide password' : 'Show password'}>{show() ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>;
+};
+
+export function Register() {
+  const initialRole = query().get('role');
+  const [role, setRole] = createSignal<string>(['TRADESPERSON', 'SUPPLIER', 'CUSTOMER', 'RETAILER'].includes(initialRole ?? '') ? initialRole! : 'CUSTOMER');
+  const [f, setF] = createSignal({ name: '', email: '', phone: '', password: '', businessName: '' });
+  const [errs, setErrs] = createSignal<Record<string, string>>({});
+  const [busy, setBusy] = createSignal(false);
+  const set = (k: string) => (v: string) => setF({ ...f(), [k]: v });
+  const needsBiz = () => role() === 'SUPPLIER' || role() === 'RETAILER' || role() === 'TRADESPERSON';
+
+  async function submit(e: Event) {
+    e.preventDefault();
+    const payload = { role: role(), name: f().name, email: f().email, password: f().password, phone: f().phone || undefined, businessName: f().businessName || undefined };
+    const v = registerSchema.safeParse(payload);
+    if (!v.success) { const m: Record<string, string> = {}; for (const i of v.error.issues) m[String(i.path[0])] ??= i.message; setErrs(m); return; }
+    setErrs({}); setBusy(true);
+    try {
+      const r = await client.post('/auth/register', v.data);
+      sessionStorage.setItem('lits.devcode', r.devCode ?? '');
+      navigate(`/verify?email=${encodeURIComponent(r.email)}`);
+    } catch (err) {
+      if (err instanceof ApiError && err.fields) setErrs(err.fields); else setErrs({ _: errMsg(err) });
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div class="mx-auto min-h-dvh max-w-[480px] bg-white px-5 pb-10 safe-top">
+      <button class="mt-4 grid size-11 place-items-center rounded-full hover:bg-slate-100" onClick={() => back('/role')} aria-label="Back"><ArrowLeft /></button>
+      <div class="text-center"><h1 class="text-3xl font-extrabold">Create your account</h1><p class="mt-1 text-muted">Let's get your details set up</p></div>
+      <Steps step={2} />
+      <form onSubmit={submit} class="space-y-4" novalidate>
+        <Field label="I am a" ><select class="input" value={role()} onChange={(e) => setRole(e.currentTarget.value)}><option value="CUSTOMER">Customer</option><option value="TRADESPERSON">Tradesperson</option><option value="SUPPLIER">Supplier (wholesale)</option><option value="RETAILER">Retailer</option></select></Field>
+        <Field label="Full Name" error={errs().name}><div class="relative"><UserIcon size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10" value={f().name} onInput={(e) => set('name')(e.currentTarget.value)} placeholder="John Smith" autocomplete="name" /></div></Field>
+        <Show when={needsBiz()}><Field label={role() === 'TRADESPERSON' ? 'Business / trading name' : 'Business name'} error={errs().businessName}><input class="input" value={f().businessName} onInput={(e) => set('businessName')(e.currentTarget.value)} placeholder="Carter Electrical Ltd" /></Field></Show>
+        <Field label="Email Address" error={errs().email}><div class="relative"><Mail size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10" type="email" value={f().email} onInput={(e) => set('email')(e.currentTarget.value)} placeholder="john.smith@example.com" autocomplete="email" inputmode="email" /></div></Field>
+        <Field label="Phone Number" error={errs().phone}><div class="relative"><Phone size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10" type="tel" value={f().phone} onInput={(e) => set('phone')(e.currentTarget.value)} placeholder="+44 7123 456789" autocomplete="tel" /></div></Field>
+        <Field label="Password" error={errs().password} hint="At least 8 characters, with a letter and a number"><PwInput value={f().password} onInput={set('password')} autocomplete="new-password" /></Field>
+        <div class="flex gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600"><Lock size={18} class="mt-0.5 shrink-0 text-navy-700" />Your data is secure and will only be used for your LITS account.</div>
+        <Show when={errs()._}><p class="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{errs()._}</p></Show>
+        <button class="btn btn-primary w-full justify-between py-4 text-base" disabled={busy()}>{busy() ? <Spinner /> : <>Continue <ArrowRight /></>}</button>
+      </form>
+      <p class="mt-5 text-center text-sm">Already have an account? <a href="#/login" class="font-bold text-brand-600">Sign In</a></p>
+    </div>
+  );
+}
+
+export function Verify() {
+  const email = () => query().get('email') ?? '';
+  const [digits, setDigits] = createSignal<string[]>(Array(6).fill(''));
+  const [devCode, setDevCode] = createSignal(sessionStorage.getItem('lits.devcode') ?? '');
+  const [busy, setBusy] = createSignal(false);
+  const [err, setErr] = createSignal('');
+  const [cool, setCool] = createSignal(30);
+  const refs: HTMLInputElement[] = [];
+  const t = setInterval(() => setCool((c) => Math.max(0, c - 1)), 1000); onCleanup(() => clearInterval(t));
+
+  const setDigit = (i: number, v: string) => {
+    const d = v.replace(/\D/g, '');
+    if (d.length > 1) { const arr = d.slice(0, 6).split(''); setDigits([...arr, ...Array(6 - arr.length).fill('')]); refs[Math.min(arr.length, 5)]?.focus(); return; }
+    const n = [...digits()]; n[i] = d; setDigits(n); if (d && i < 5) refs[i + 1]?.focus();
+  };
+  async function verify(e?: Event) {
+    e?.preventDefault(); const code = digits().join('');
+    if (code.length !== 6) { setErr('Enter the 6-digit code'); return; }
+    setBusy(true); setErr('');
+    try { const r = await client.post<AuthTokens>('/auth/verify-otp', { email: email(), code }); client.setSession(r); await refreshBadges(); sessionStorage.removeItem('lits.devcode'); navigate('/', true); }
+    catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  }
+  async function resend() {
+    try { const r = await client.post('/auth/resend-otp', { email: email() }); setDevCode(r.devCode ?? ''); setCool(30); toast('A new code has been sent'); } catch (e) { setErr(errMsg(e)); }
+  }
+  return (
+    <div class="mx-auto min-h-dvh max-w-[480px] bg-white px-5 pb-10 safe-top">
+      <button class="mt-4 grid size-11 place-items-center rounded-full hover:bg-slate-100" onClick={() => back('/role')} aria-label="Back"><ArrowLeft /></button>
+      <div class="mt-2 flex justify-center"><Logo size={44} /></div>
+      <div class="mx-auto my-6 grid size-24 place-items-center rounded-full bg-slate-50 text-navy-800"><Mail size={44} /></div>
+      <h1 class="text-center text-3xl font-extrabold">Verify your email</h1>
+      <p class="mt-2 text-center text-slate-600">We've sent a 6-digit code to<br /><b>{email()}</b></p>
+      <form onSubmit={verify} class="mt-6">
+        <div class="flex justify-center gap-2" role="group" aria-label="Verification code">
+          <For each={digits()}>{(d, i) => <input ref={(el) => (refs[i()] = el)} value={d} inputmode="numeric" autocomplete={i() === 0 ? 'one-time-code' : 'off'} maxlength="6" aria-label={`Digit ${i() + 1}`} class={`size-12 rounded-xl border text-center text-xl font-bold outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 ${d ? 'border-brand-500' : 'border-line'}`} onInput={(e) => setDigit(i(), e.currentTarget.value)} onKeyDown={(e) => e.key === 'Backspace' && !digits()[i()] && i() > 0 && refs[i() - 1]?.focus()} />}</For>
+        </div>
+        <Show when={err()}><p class="mt-3 text-center text-sm font-medium text-red-600" role="alert">{err()}</p></Show>
+        <p class="mt-4 text-center text-sm">Didn't receive the code? <Show when={cool() === 0} fallback={<span class="text-brand-600">Resend in 0:{String(cool()).padStart(2, '0')}</span>}><button type="button" class="font-bold text-brand-600" onClick={resend}>Resend</button></Show></p>
+        <Show when={devCode()}><p class="mx-auto mt-4 max-w-xs rounded-xl border border-dashed border-amber-400 bg-amber-50 p-3 text-center text-xs text-amber-900">Development mode: email delivery is not configured (EMAIL_PROVIDER=console). Your code is <b class="text-base">{devCode()}</b></p></Show>
+        <button class="btn btn-primary mt-6 w-full justify-between py-4 text-base" disabled={busy()}>{busy() ? <Spinner /> : <>Verify &amp; Continue <ArrowRight /></>}</button>
+      </form>
+      <p class="mt-5 flex items-center justify-center gap-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-600"><ShieldCheck size={18} />This helps us keep your account secure.</p>
+    </div>
+  );
+}
+
+export function Login() {
+  const [email, setEmail] = createSignal(''); const [pw, setPw] = createSignal('');
+  const [err, setErr] = createSignal(''); const [busy, setBusy] = createSignal(false);
+  async function submit(e: Event) {
+    e.preventDefault();
+    const v = loginSchema.safeParse({ email: email(), password: pw() });
+    if (!v.success) { setErr('Enter a valid email and your password'); return; }
+    setBusy(true); setErr('');
+    try { const r = await client.post<AuthTokens>('/auth/login', v.data); client.setSession(r); await refreshBadges(); navigate('/', true); }
+    catch (e) {
+      if (e instanceof ApiError && e.code === 'EMAIL_NOT_VERIFIED') { const r = await client.post('/auth/resend-otp', { email: email() }).catch(() => ({})); sessionStorage.setItem('lits.devcode', (r as any).devCode ?? ''); navigate(`/verify?email=${encodeURIComponent(email())}`); return; }
+      setErr(errMsg(e));
+    } finally { setBusy(false); }
+  }
+  return (
+    <DarkBg>
+      <div class="flex flex-col items-center pb-10 pt-16"><Logo dark size={56} /><h1 class="mt-10 text-3xl font-extrabold">Welcome Back</h1><p class="mt-1 text-slate-300">Sign in to continue to LITS</p></div>
+      <form onSubmit={submit} class="-mx-5 flex-1 space-y-3 rounded-t-3xl bg-white px-5 pb-8 pt-6 text-ink" novalidate>
+        <div class="relative"><Mail size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10" type="email" placeholder="Email address" aria-label="Email address" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} autocomplete="email" inputmode="email" /></div>
+        <PwInput value={pw()} onInput={setPw} />
+        <div class="text-right"><a href="#/forgot" class="text-sm font-semibold">Forgot password?</a></div>
+        <Show when={err()}><p class="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{err()}</p></Show>
+        <button class="btn btn-primary w-full py-4 text-base" disabled={busy()}>{busy() ? <Spinner /> : 'Sign In'}</button>
+        <div class="flex items-center gap-3 py-2 text-sm text-muted"><span class="h-px flex-1 bg-line" />or continue with<span class="h-px flex-1 bg-line" /></div>
+        <div class="grid grid-cols-3 gap-3">{['Google', 'Apple', 'Microsoft'].map((n) => <button type="button" disabled title="Requires provider credentials — not enabled in this Beta" class="btn btn-outline flex-col gap-0.5 py-2 text-xs font-medium">{n}<span class="text-[10px] text-muted">Coming soon</span></button>)}</div>
+        <p class="pt-3 text-center text-sm">Don't have an account? <a href="#/role" class="font-bold text-brand-600">Sign Up</a></p>
+      </form>
+    </DarkBg>
+  );
+}
+
+export function Forgot() {
+  const [step, setStep] = createSignal<1 | 2>(1);
+  const [email, setEmail] = createSignal(''); const [code, setCode] = createSignal(''); const [pw, setPw] = createSignal('');
+  const [dev, setDev] = createSignal(''); const [err, setErr] = createSignal(''); const [busy, setBusy] = createSignal(false);
+  async function send(e: Event) {
+    e.preventDefault(); setBusy(true); setErr('');
+    try { const r = await client.post('/auth/forgot-password', { email: email() }); setDev(r.devCode ?? ''); setStep(2); } catch (e) { setErr(e instanceof ApiError && e.fields?.email ? 'Enter a valid email' : errMsg(e)); } finally { setBusy(false); }
+  }
+  async function reset(e: Event) {
+    e.preventDefault();
+    const v = resetPasswordSchema.safeParse({ email: email(), code: code(), newPassword: pw() });
+    if (!v.success) { setErr(v.error.issues[0]!.message); return; }
+    setBusy(true); setErr('');
+    try { await client.post('/auth/reset-password', v.data); toast('Password updated. Please sign in.'); navigate('/login', true); } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  }
+  return (
+    <div class="mx-auto min-h-dvh max-w-[480px] bg-white px-5 pb-10 safe-top">
+      <button class="mt-4 grid size-11 place-items-center rounded-full hover:bg-slate-100" onClick={() => back('/login')} aria-label="Back"><ArrowLeft /></button>
+      <h1 class="mt-4 text-3xl font-extrabold">Reset password</h1>
+      <Show when={step() === 1} fallback={
+        <form onSubmit={reset} class="mt-6 space-y-4" novalidate>
+          <p class="text-slate-600">Enter the 6-digit code sent to <b>{email()}</b> and choose a new password.</p>
+          <Show when={dev()}><p class="rounded-xl border border-dashed border-amber-400 bg-amber-50 p-3 text-xs text-amber-900">Development mode (no email provider): code <b>{dev()}</b></p></Show>
+          <Field label="Code"><input class="input tracking-[.4em]" inputmode="numeric" maxlength="6" value={code()} onInput={(e) => setCode(e.currentTarget.value)} autocomplete="one-time-code" /></Field>
+          <Field label="New password"><PwInput value={pw()} onInput={setPw} autocomplete="new-password" placeholder="New password" /></Field>
+          <Show when={err()}><p class="text-sm font-medium text-red-600" role="alert">{err()}</p></Show>
+          <button class="btn btn-primary w-full py-4" disabled={busy()}>{busy() ? <Spinner /> : 'Update password'}</button>
+        </form>}>
+        <form onSubmit={send} class="mt-6 space-y-4" novalidate>
+          <p class="text-slate-600">Enter your account email and we'll send you a code.</p>
+          <Field label="Email address"><input class="input" type="email" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} autocomplete="email" /></Field>
+          <Show when={err()}><p class="text-sm font-medium text-red-600" role="alert">{err()}</p></Show>
+          <button class="btn btn-primary w-full py-4" disabled={busy()}>{busy() ? <Spinner /> : 'Send code'}</button>
+        </form>
+      </Show>
+    </div>
+  );
+}

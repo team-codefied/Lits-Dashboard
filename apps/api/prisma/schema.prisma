@@ -1,0 +1,372 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  TRADESPERSON
+  SUPPLIER
+  RETAILER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING
+  SUSPENDED
+  BLOCKED
+}
+
+enum VerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  RESUBMISSION
+}
+
+enum ProductStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  ARCHIVED
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  REPLIED
+  COMPLETED
+  CLOSED
+}
+
+enum QuotationStatus {
+  SENT
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum OrderStatus {
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id              String     @id @default(cuid())
+  email           String     @unique
+  passwordHash    String
+  name            String
+  phone           String?
+  avatarUrl       String?
+  role            Role
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?
+  city            String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  business      Business?
+  otpCodes      OtpCode[]
+  refreshTokens RefreshToken[]
+  enquiries     Enquiry[]       @relation("CustomerEnquiries")
+  messages      EnquiryMessage[]
+  reviews       Review[]
+  saved         SavedItem[]
+  notifications Notification[]
+  uploads       MediaAsset[]
+  verifications Verification[]
+  orders        Order[]         @relation("BuyerOrders")
+
+  @@index([role, status])
+  @@index([createdAt])
+}
+
+model OtpCode {
+  id        String    @id @default(cuid())
+  userId    String
+  purpose   String    @default("VERIFY_EMAIL")
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String
+  slug      String     @unique
+  icon      String     @default("package")
+  sortOrder Int        @default(0)
+  products  Product[]
+  businesses Business[]
+}
+
+model Business {
+  id                 String             @id @default(cuid())
+  ownerId            String             @unique
+  type               Role
+  name               String
+  slug               String             @unique
+  tagline            String?
+  description        String?
+  addressLine        String?
+  city               String?
+  postcode           String?
+  lat                Float?
+  lng                Float?
+  phone              String?
+  website            String?
+  logoUrl            String?
+  coverUrl           String?
+  openDays           String             @default("Mon - Sat")
+  opensAt            String             @default("07:00")
+  closesAt           String             @default("17:30")
+  services           String[]
+  tradeCategory      String?
+  verification       VerificationStatus @default(PENDING)
+  suspended          Boolean            @default(false)
+  ratingAvg          Float              @default(0)
+  ratingCount        Int                @default(0)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  categories Category[]
+  products   Product[]
+  enquiries  Enquiry[]
+  reviews    Review[]
+  saved      SavedItem[]
+  orders     Order[]
+
+  @@index([city])
+  @@index([type, verification])
+  @@index([name])
+}
+
+model Product {
+  id          String        @id @default(cuid())
+  businessId  String
+  categoryId  String
+  name        String
+  subtitle    String?
+  description String?
+  sku         String
+  brand       String?
+  price       Decimal       @db.Decimal(10, 2)
+  unit        String        @default("piece")
+  stock       Int           @default(0)
+  status      ProductStatus @default(PENDING)
+  specs       Json          @default("{}")
+  imageUrls   String[]
+  featured    Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
+  items    EnquiryItem[]
+  saved    SavedItem[]
+
+  @@unique([businessId, sku])
+  @@index([categoryId, status])
+  @@index([status, createdAt])
+  @@index([name])
+}
+
+model Enquiry {
+  id         String        @id @default(cuid())
+  customerId String
+  businessId String
+  subject    String
+  status     EnquiryStatus @default(NEW)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  customer   User             @relation("CustomerEnquiries", fields: [customerId], references: [id], onDelete: Cascade)
+  business   Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items      EnquiryItem[]
+  messages   EnquiryMessage[]
+  quotations Quotation[]
+  orders     Order[]
+
+  @@index([customerId, status])
+  @@index([businessId, status])
+  @@index([updatedAt])
+}
+
+model EnquiryItem {
+  id        String  @id @default(cuid())
+  enquiryId String
+  productId String
+  quantity  Int     @default(1)
+  enquiry   Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([enquiryId])
+}
+
+model EnquiryMessage {
+  id        String   @id @default(cuid())
+  enquiryId String
+  senderId  String
+  body      String
+  createdAt DateTime @default(now())
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  sender    User     @relation(fields: [senderId], references: [id])
+
+  @@index([enquiryId, createdAt])
+}
+
+model Quotation {
+  id         String          @id @default(cuid())
+  enquiryId  String
+  amount     Decimal         @db.Decimal(10, 2)
+  note       String?
+  validUntil DateTime?
+  status     QuotationStatus @default(SENT)
+  createdAt  DateTime        @default(now())
+  enquiry    Enquiry         @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  order      Order?
+
+  @@index([enquiryId])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  enquiryId   String
+  quotationId String      @unique
+  buyerId     String
+  businessId  String
+  total       Decimal     @db.Decimal(10, 2)
+  status      OrderStatus @default(PROCESSING)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  enquiry     Enquiry     @relation(fields: [enquiryId], references: [id])
+  quotation   Quotation   @relation(fields: [quotationId], references: [id])
+  buyer       User        @relation("BuyerOrders", fields: [buyerId], references: [id])
+  business    Business    @relation(fields: [businessId], references: [id])
+
+  @@index([businessId, status])
+  @@index([buyerId])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  businessId String
+  authorId   String
+  rating     Int
+  body       String?
+  createdAt  DateTime @default(now())
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, authorId])
+}
+
+model SavedItem {
+  id         String    @id @default(cuid())
+  userId     String
+  businessId String?
+  productId  String?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business   Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product    Product?  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, businessId])
+  @@unique([userId, productId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String?
+  data      Json      @default("{}")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  ownerId   String
+  filename  String
+  storageKey String  @unique
+  mime      String
+  size      Int
+  isPrivate Boolean  @default(false)
+  createdAt DateTime @default(now())
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  verificationDocs VerificationDocument[]
+}
+
+model Verification {
+  id         String             @id @default(cuid())
+  userId     String
+  type       String
+  status     VerificationStatus @default(PENDING)
+  reviewNote String?
+  submittedAt DateTime          @default(now())
+  reviewedAt DateTime?
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents  VerificationDocument[]
+
+  @@index([status])
+}
+
+model VerificationDocument {
+  id             String       @id @default(cuid())
+  verificationId String
+  assetId        String
+  label          String
+  verification   Verification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  asset          MediaAsset   @relation(fields: [assetId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  meta      Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model PreRegistration {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  audience  String   @default("customer")
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,32 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import Hero from '../components/Hero.astro';
+import Strip from '../components/Strip.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { Users, ShieldCheck, Zap, TrendingUp, Target, Eye, Handshake, Gem, Sprout } from 'lucide-solid';
+const values = [[Handshake, 'Trust', 'We promote genuine, verified professionals.'], [Users, 'Community', 'We support local businesses and strong local networks.'], [Gem, 'Quality', 'We focus on reliable, high-quality trade connections.'], [Sprout, 'Growth', 'We create opportunities for tradespeople and customers alike.']];
+---
+<SiteLayout title="About Us – Connecting Local Expertise" description="LITS is a local trade search platform that makes it simple to find, compare and connect with verified tradespeople and suppliers." active="about">
+  <Hero tag="About LITS" secondary="Our Mission" secondaryHref="#mission">
+    <Fragment slot="title">Connecting Local People with <span class="text-brand-500">Trusted Trade Expertise</span></Fragment>
+    <Fragment slot="text">LITS is a local trade search platform that makes it simple to find, compare and connect with verified tradespeople and suppliers in your area.</Fragment>
+    <Fragment slot="visual"><div class="hidden h-64 w-64 rounded-full bg-brand-500/90 lg:block" aria-hidden="true"></div></Fragment>
+  </Hero>
+  <Strip items={[{ icon: Users, title: 'Local & Reliable', text: 'Real trades, real people in your area' }, { icon: ShieldCheck, title: 'Verified Professionals', text: 'Trusted and reviewed tradespeople' }, { icon: Zap, title: 'Simple & Fast', text: 'Find what you need in minutes' }, { icon: TrendingUp, title: 'Built for Growth', text: 'Supporting local businesses and communities' }]} />
+  <section class="mx-auto max-w-4xl px-5 py-20">
+    <span class="rounded-full bg-brand-100 px-3 py-1 text-xs font-extrabold text-amber-800">Our Story</span>
+    <h2 class="h-display mt-4 text-3xl sm:text-4xl">Built to Make Local Trade Simple, Reliable and <span class="text-brand-500">Smarter</span></h2>
+    <p class="mt-5 text-lg">LITS was created with a clear purpose – to bring trusted tradespeople, suppliers and customers together in one easy-to-use platform.</p>
+    <p class="mt-4 text-lg">We recognised that finding the right local expert, getting fair options and managing enquiries can often be time-consuming and frustrating. LITS solves this by making the entire process quick, transparent and reliable.</p>
+  </section>
+  <section id="mission" class="mx-auto grid max-w-7xl gap-6 px-5 md:grid-cols-2 scroll-mt-24">
+    <div class="card flex gap-5 bg-surface p-8"><Target size={52} class="shrink-0 text-brand-500" stroke-width={1.5} /><div><h2 class="text-2xl font-extrabold">Our Mission</h2><p class="mt-2">To simplify local trade search and help people find, connect and work with trusted professionals with confidence.</p></div></div>
+    <div class="card flex gap-5 bg-surface p-8"><Eye size={52} class="shrink-0 text-brand-500" stroke-width={1.5} /><div><h2 class="text-2xl font-extrabold">Our Vision</h2><p class="mt-2">To become the go-to platform for local trades, supporting stronger communities and a more connected trade network across the UK.</p></div></div>
+  </section>
+  <section class="mx-auto max-w-7xl px-5 py-20 text-center">
+    <span class="rounded-full bg-brand-100 px-3 py-1 text-xs font-extrabold text-amber-800">Our Core Values</span>
+    <h2 class="h-display mt-4 text-3xl sm:text-4xl">The Values That Drive <span class="text-brand-500">LITS</span></h2>
+    <ul class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">{values.map(([I, t, d]: any) => <li><I size={48} class="mx-auto text-brand-500" stroke-width={1.5} /><h3 class="mt-3 text-xl font-extrabold">{t}</h3><p class="mt-1 text-slate-700">{d}</p></li>)}</ul>
+  </section>
+  <CtaBand title="Be Part of the" hl="LITS Community" text="Pre-register today and get early access, launch updates and exclusive offers." />
+</SiteLayout>

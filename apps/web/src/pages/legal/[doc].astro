@@ -1,0 +1,14 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+export function getStaticPaths() {
+  return [{ params: { doc: 'privacy' }, props: { t: 'Privacy Policy' } }, { params: { doc: 'terms' }, props: { t: 'Terms & Conditions' } }, { params: { doc: 'cookies' }, props: { t: 'Cookie Policy' } }];
+}
+const { t } = Astro.props;
+---
+<SiteLayout title={t} description={`${t} for LITS.`}>
+  <section class="mx-auto max-w-3xl px-5 py-20">
+    <h1 class="h-display text-4xl">{t}</h1>
+    <p class="mt-4 rounded-xl bg-amber-50 p-4 text-amber-900"><b>Draft placeholder.</b> Legal copy has not been supplied. This page must be replaced with reviewed text before public launch.</p>
+    {t === 'Cookie Policy' && <p class="mt-4">The LITS website sets no tracking cookies. The app stores your sign-in session in your browser's local storage.</p>}
+  </section>
+</SiteLayout>

@@ -1,0 +1,10 @@
+---
+import PreRegister from './PreRegister';
+const { title, hl, text, audience = 'customer' } = Astro.props;
+---
+<section id="pre-register" class="mx-auto max-w-7xl px-5 py-10 scroll-mt-24">
+  <div class="grid items-center gap-6 rounded-3xl bg-navy-900 p-8 text-white md:grid-cols-[1fr_1.1fr] md:p-10">
+    <div><h2 class="h-display text-2xl sm:text-3xl">{title} <span class="text-brand-500">{hl}</span></h2><p class="mt-2 text-slate-300">{text}</p></div>
+    <PreRegister client:visible audience={audience} />
+  </div>
+</section>

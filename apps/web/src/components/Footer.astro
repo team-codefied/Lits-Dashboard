@@ -1,0 +1,22 @@
+---
+import Logo from './Logo';
+import PreRegister from './PreRegister';
+const quick = [['Home', '/'], ['Features', '/features'], ['How It Works', '/how-it-works'], ['For Tradespeople', '/for-tradespeople'], ['For Customers', '/for-customers']];
+---
+<footer class="bg-navy-900 text-slate-300">
+  <div class="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr_1.6fr]">
+    <div>
+      <Logo dark size={40} />
+      <p class="mt-4 max-w-xs text-sm">The all-in-one platform to find, compare and connect with local trade suppliers, products and tradespeople.</p>
+    </div>
+    <nav aria-label="Quick links"><h3 class="mb-3 font-bold text-white">Quick Links</h3><ul class="space-y-2 text-sm">{quick.map(([l, h]) => <li><a href={h} class="hover:text-brand-400">{l}</a></li>)}</ul></nav>
+    <nav aria-label="Company"><h3 class="mb-3 font-bold text-white">Company</h3><ul class="space-y-2 text-sm"><li><a href="/about" class="hover:text-brand-400">About Us</a></li><li><a href="/contact" class="hover:text-brand-400">Contact Us</a></li></ul></nav>
+    <div><h3 class="mb-2 font-bold text-white">Stay Updated</h3><p class="mb-3 text-sm">Get launch updates, trade tips and exclusive offers from LITS.</p><PreRegister client:visible compact /></div>
+  </div>
+  <div class="border-t border-white/10">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-5 py-5 text-sm sm:flex-row">
+      <p>© {new Date().getFullYear()} LITS. All Rights Reserved.</p>
+      <ul class="flex gap-5"><li><a href="/legal/privacy" class="hover:text-brand-400">Privacy Policy</a></li><li><a href="/legal/terms" class="hover:text-brand-400">Terms &amp; Conditions</a></li><li><a href="/legal/cookies" class="hover:text-brand-400">Cookie Policy</a></li></ul>
+    </div>
+  </div>
+</footer>
