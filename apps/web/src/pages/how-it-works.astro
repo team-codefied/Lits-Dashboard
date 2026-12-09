@@ -1,21 +1,32 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import Hero from '../components/Hero.astro';
-import PhoneMock from '../components/PhoneMock.astro';
 import Strip from '../components/Strip.astro';
 import Split from '../components/Split.astro';
 import Steps from '../components/Steps.astro';
 import CtaBand from '../components/CtaBand.astro';
-import { Zap, ShieldCheck, Users, TrendingUp, UserPlus, Layers, Search, CheckCircle2 } from 'lucide-solid';
+import { Zap, ShieldCheck, Users, BarChart3, UserPlus, Layers, Search, BadgeCheck } from 'lucide-solid';
 ---
-<SiteLayout title="How It Works" description="Get started with LITS in a few simple steps: sign up, choose your role, search and compare, then connect and trade." active="how">
-  <Hero tag="How It Works" secondary="Explore Features" secondaryHref="/features">
+<SiteLayout title="How It Works – Get Started in a Few Simple Steps" description="Find, compare and connect with local suppliers, products and tradespeople – quickly, easily and in one place." active="how">
+  <Hero tag="How It Works" img="/img/hero-how-it-works.webp" imgAlt="LITS app splash and home screens beside a tradesperson in a hard hat" secondary="Watch How It Works" secondaryHref="#steps">
     <Fragment slot="title">Get Started with LITS in a Few <span class="text-brand-500">Simple Steps</span></Fragment>
-    <Fragment slot="text">Find, compare and connect with local suppliers, products and tradespeople — quickly, easily and in one place.</Fragment>
-    <Fragment slot="visual"><PhoneMock variant="home" /><PhoneMock variant="map" class="mt-10 hidden sm:block" /></Fragment>
+    <Fragment slot="text">Find, compare and connect with local suppliers, products and tradespeople – quickly, easily and in one place.</Fragment>
   </Hero>
-  <Strip items={[{ icon: Zap, title: 'Quick & Easy Setup', text: 'Get started in minutes' }, { icon: ShieldCheck, title: 'Verified & Trusted', text: 'Connect with genuine businesses' }, { icon: Users, title: 'Built for the Trade', text: 'Designed for real trade needs' }, { icon: TrendingUp, title: 'Save Time & Grow', text: 'Find the right people, faster' }]} />
-  <Steps title="How LITS" hl="Works" sub="A simple, step-by-step process to get you connected and trading faster." steps={[{ icon: UserPlus, title: 'Sign Up', text: 'Create your free account and tell us who you are (e.g. tradesperson, supplier or customer).' }, { icon: Layers, title: 'Choose Your Role', text: 'Select the role that best fits you so we can give you the right tools and features.' }, { icon: Search, title: 'Search & Compare', text: 'Find local suppliers, products and tradespeople and compare options, ratings and details.' }, { icon: CheckCircle2, title: 'Connect & Trade', text: 'Get in touch directly, place enquiries and build long-term trade relationships.' }]} />
-  <Split eyebrow="Built for real results" title="What You Can Do on" hl="LITS" text="One platform for sourcing, selling and staying in touch." points={['Search for local suppliers, products and services', 'List your business and reach more local customers', 'Send and manage enquiries in one place', 'Save and compare your favourite options', 'Track your activity and grow your trade network']} variants={['enquiries', 'home']} flip />
+  <Strip items={[
+    { icon: Zap, title: 'Quick & Easy Setup', text: 'Get started in minutes' },
+    { icon: ShieldCheck, title: 'Verified & Trusted', text: 'Connect with genuine businesses' },
+    { icon: Users, title: 'Built for the Trade', text: 'Designed for real trade needs' },
+    { icon: BarChart3, title: 'Save Time & Grow', text: 'Find the right people, faster' },
+  ]} />
+  <div id="steps" class="scroll-mt-24">
+    <Steps band={false} title="How" hl="LITS Works" sub="A simple, step-by-step process to get you connected and trading faster." steps={[
+      { icon: UserPlus, img: '/img/step-1.webp', title: 'Sign Up', text: 'Create your free account and tell us who you are (e.g. tradesperson, supplier or customer).' },
+      { icon: Layers, img: '/img/step-2.webp', title: 'Choose Your Role', text: 'Select the role that best fits you so we can give you the right tools and features.' },
+      { icon: Search, img: '/img/step-3.webp', title: 'Search & Compare', text: 'Find local suppliers, products and tradespeople and compare options, ratings and details.' },
+      { icon: BadgeCheck, img: '/img/step-4.webp', title: 'Connect & Trade', text: 'Get in touch directly, place enquiries and build long-term trade relationships.' },
+    ]} />
+  </div>
+  <Split img="/img/phones-how-it-works.webp" imgAlt="LITS app enquiries and analytics screens" eyebrow="Built for real results" title="What You Can Do on" hl="LITS"
+    points={['Search for local suppliers, products and services', 'List your business and reach more local customers', 'Send and manage enquiries in one place', 'Save and compare your favourite options', 'Track your activity and grow your trade network']} />
   <CtaBand title="Be Among the First to Use" hl="LITS" text="Pre-register today for early access, launch updates and exclusive offers." />
 </SiteLayout>

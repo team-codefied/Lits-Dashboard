@@ -1,21 +1,39 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import Hero from '../components/Hero.astro';
-import PhoneMock from '../components/PhoneMock.astro';
 import Strip from '../components/Strip.astro';
 import Split from '../components/Split.astro';
 import Steps from '../components/Steps.astro';
+import Media from '../components/Media.astro';
 import CtaBand from '../components/CtaBand.astro';
-import { MapPin, Scale, ShieldCheck, Zap, Search, ListChecks, MessageSquare, Handshake } from 'lucide-solid';
+import { MapPin, Scale, ShieldCheck, Zap, Search, ListChecks, MessageSquare, Handshake, Rocket, Layers, Star, Users } from 'lucide-solid';
 ---
-<SiteLayout title="For Customers – Find Trusted Local Tradespeople" description="Search local tradespeople and suppliers by service and location, compare profiles and reviews, and send enquiries directly with LITS." active="customers">
-  <Hero tag="For Customers">
-    <Fragment slot="title">Find Trusted Local Tradespeople, Quickly <span class="text-brand-500">and with Confidence</span></Fragment>
+<SiteLayout title="For Customers – Find Trusted Local Tradespeople" description="Whether it's a repair, installation or a bigger project, LITS helps you find, compare and hire the right local tradesperson for the job." active="customers">
+  <Hero tag="For Customers" img="/img/hero-customers.webp" imgAlt="Smiling customer using her phone beside the LITS app home screen">
+    <Fragment slot="title">Find Trusted Local Tradespeople, Quickly and <span class="text-brand-500">with Confidence</span></Fragment>
     <Fragment slot="text">Whether it's a repair, installation or a bigger project, LITS helps you find, compare and hire the right local tradesperson for the job — all in one place.</Fragment>
-    <Fragment slot="visual"><PhoneMock variant="home" /></Fragment>
   </Hero>
-  <Strip items={[{ icon: MapPin, title: 'Find Local Experts', text: 'Discover verified tradespeople near you' }, { icon: Scale, title: 'Compare & Choose', text: 'View profiles, ratings and reviews' }, { icon: ShieldCheck, title: 'Hire with Confidence', text: 'Choose trusted and rated professionals' }, { icon: Zap, title: 'Get It Done', text: 'From quick fixes to major projects' }]} />
-  <Split eyebrow="The easier way" title="Everything You Need" hl="as a Customer" text="LITS makes it simple to find the right tradesperson, compare your options and get your job done with trusted local experts." points={['Search for local tradespeople by service and location', 'Compare profiles, reviews and ratings', 'Request quotes and send enquiries directly', 'Save your favourite tradespeople', 'Get reliable, local support for home and business needs']} variants={['map', 'home']} />
-  <Steps title="How It Works" hl="for Customers" sub="Find and hire a trusted tradesperson in four simple steps." steps={[{ icon: Search, title: 'Search', text: 'Find tradespeople by service and location.' }, { icon: ListChecks, title: 'Compare', text: 'View profiles, ratings, reviews and past work.' }, { icon: MessageSquare, title: 'Enquire', text: 'Send a request or discuss your requirements directly.' }, { icon: Handshake, title: 'Hire', text: 'Choose the right tradesperson and get your job done.' }]} />
-  <CtaBand title="Get Early Access to" hl="LITS" text="Pre-register today and be among the first to find and hire trusted local tradespeople." audience="customer" />
+  <Strip items={[
+    { icon: MapPin, title: 'Find Local Experts', text: 'Discover verified tradespeople near you' },
+    { icon: Scale, title: 'Compare & Choose', text: 'View profiles, ratings and reviews' },
+    { icon: ShieldCheck, title: 'Hire with Confidence', text: 'Choose trusted and rated professionals' },
+    { icon: Zap, title: 'Get It Done', text: 'From quick fixes to major projects' },
+  ]} />
+  <Split img="/img/phones-customers.webp" imgAlt="LITS app supplier map and Rexel UK profile screens" eyebrow="The easier way" title="Everything You Need as" hl="a Customer"
+    text="LITS makes it simple to find the right tradesperson, compare your options and get your job done with trusted local experts."
+    points={['Search for local tradespeople by service and location', 'Compare profiles, reviews and ratings', 'Request quotes and send enquiries directly', 'Save your favourite tradespeople', 'Get reliable, local support for home and business needs']} />
+  <Steps title="How It Works" hl="for Customers" sub="Find and hire a trusted tradesperson in four simple steps." steps={[
+    { icon: Search, title: 'Search', text: 'Find tradespeople by service and location.' },
+    { icon: ListChecks, title: 'Compare', text: 'View profiles, ratings, reviews and past work.' },
+    { icon: MessageSquare, title: 'Enquire', text: 'Send a request or discuss your requirements directly.' },
+    { icon: Handshake, title: 'Hire', text: 'Choose the right tradesperson and get your job done.' },
+  ]} />
+  <Media img="/img/video-customers.webp" imgAlt="Electrician fitting a pendant light" eyebrow="Real benefits" title="Why Customers" hl="Choose LITS"
+    grid={[
+      { icon: ShieldCheck, title: 'Trusted Professionals', text: 'Verified and rated by real customers' },
+      { icon: Rocket, title: 'Quick & Convenient', text: 'Find and contact the right person in minutes' },
+      { icon: Layers, title: 'Wide Range of Services', text: 'From electrical and plumbing to building and more' },
+      { icon: Star, title: 'Better Decisions', text: 'Make informed choices with reviews and comparisons' },
+    ]} />
+  <CtaBand title="Get Early Access to" hl="LITS" text="Pre-register today and be among the first to find and hire trusted local tradespeople." icon={Users} />
 </SiteLayout>

@@ -1,19 +1,37 @@
 ---
-import { ArrowRight, Play } from 'lucide-solid';
-const { tag, secondary = 'See How It Works', secondaryHref = '/how-it-works' } = Astro.props;
+/**
+ * Page hero: navy panel, copy on the left, design photography on the right.
+ * `img` is a crop of the Figma export (public/img/hero-*.webp), faded into the navy on its left and bottom edges.
+ */
+import { ArrowRight } from 'lucide-solid';
+interface Props { tag: string; img: string; imgAlt: string; secondary?: string; secondaryHref?: string }
+const { tag, img, imgAlt, secondary = 'See How It Works', secondaryHref = '/how-it-works' } = Astro.props;
 ---
-<section class="relative overflow-hidden bg-navy-900 text-white">
-  <div class="absolute inset-0 opacity-30" style="background:radial-gradient(60% 80% at 80% 20%,#fdb913 0,transparent 55%),radial-gradient(50% 60% at 10% 100%,#1a2f55 0,transparent 70%)"></div>
-  <div class="relative mx-auto grid max-w-7xl items-center gap-10 px-5 pb-28 pt-14 lg:grid-cols-2 lg:pb-32 lg:pt-20">
-    <div>
-      <span class="inline-block rounded-full border border-brand-500 px-4 py-1.5 text-sm font-bold text-brand-500">{tag}</span>
-      <h1 class="h-display mt-5 text-4xl sm:text-5xl lg:text-[3.4rem]"><slot name="title" /></h1>
-      <p class="mt-5 max-w-xl text-lg text-slate-200"><slot name="text" /></p>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a href="#pre-register" class="btn btn-primary px-7 py-3.5">Pre-Register Now <ArrowRight size={18} /></a>
-        <a href={secondaryHref} class="btn btn-ghost-light rounded-full px-6"><Play size={16} /> {secondary}</a>
+<section class="relative overflow-hidden bg-hero text-white">
+  <img src={img} alt={imgAlt} width="1570" height="930" fetchpriority="high"
+    class="hero-img pointer-events-none absolute right-0 top-0 hidden h-[calc(100%-2.5rem)] w-[52%] object-cover 2xl:w-[56%] object-left-top xl:block" />
+  <div class="relative mx-auto max-w-[1360px] px-5 pb-0 pt-10 sm:px-10 xl:min-h-[540px] xl:pb-28 xl:pt-12 2xl:px-[5.5rem]">
+    <div class="max-w-[600px]">
+      <span class="inline-block rounded-full border-2 border-brand-500 px-5 py-1.5 text-base font-semibold text-brand-500 lg:text-lg">{tag}</span>
+      <h1 class="mt-6 text-[2.35rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.3rem]"><slot name="title" /></h1>
+      <p class="mt-5 max-w-[560px] text-lg leading-relaxed text-white/90 lg:text-xl"><slot name="text" /></p>
+      <div class="mt-8 flex flex-wrap gap-4">
+        <a href="#pre-register" class="inline-flex h-14 items-center gap-3 rounded-full bg-brand-500 px-8 text-lg font-bold text-navy-900 shadow-lg shadow-brand-500/20 transition hover:bg-brand-400">Pre-Register Now <ArrowRight size={20} /></a>
+        <a href={secondaryHref} class="inline-flex h-14 items-center gap-3 rounded-full border-2 border-white/80 px-6 text-lg font-semibold text-white transition hover:bg-white/10">
+          <span class="grid size-7 place-items-center rounded-full bg-white text-navy-900"><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path d="M1 1.2v9.6a.6.6 0 0 0 .9.5l8.1-4.8a.6.6 0 0 0 0-1L1.9.7A.6.6 0 0 0 1 1.2Z" fill="currentColor" /></svg></span>
+          {secondary}
+        </a>
       </div>
     </div>
-    <div class="relative flex justify-center gap-4 lg:justify-end"><slot name="visual" /></div>
   </div>
+  <img src={img} alt="" aria-hidden="true" width="1570" height="930" class="hero-img-m relative mt-8 block w-full xl:hidden" />
 </section>
+<style>
+  .hero-img {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%), linear-gradient(0deg, transparent 0, #000 10%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0, #000 16%), linear-gradient(0deg, transparent 0, #000 10%);
+    mask-composite: intersect;
+  }
+  .hero-img-m { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%); mask-image: linear-gradient(180deg, transparent 0, #000 12%); }
+</style>

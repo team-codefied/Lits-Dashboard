@@ -1,17 +1,21 @@
 ---
-import { Check } from 'lucide-solid';
-const { eyebrow, title, hl, text, points = [], flip = false, variants = ['home', 'map'] } = Astro.props;
-import PhoneMock from './PhoneMock.astro';
+/** Two-phone composite (with the yellow blob, cropped from the design) beside a headline and checklist. */
+import Eyebrow from './Eyebrow.astro';
+interface Props { img: string; imgAlt: string; eyebrow: string; title: string; hl: string; accent?: boolean; text?: string; points: string[] }
+const { img, imgAlt, eyebrow, title, hl, accent = false, text, points } = Astro.props;
 ---
-<section class="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 lg:grid-cols-2">
-  <div class={`relative flex justify-center ${flip ? 'lg:order-2' : ''}`}>
-    <div class="absolute size-72 rounded-full bg-brand-500 sm:size-96"></div>
-    <div class="relative flex items-end gap-4"><PhoneMock variant={variants[0]} class="-rotate-6" /><PhoneMock variant={variants[1]} class="mb-6 hidden rotate-3 sm:block" /></div>
-  </div>
+<section class="mx-auto grid max-w-[1280px] items-center gap-10 px-5 py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-20">
+  <img src={img} alt={imgAlt} width="1300" height="880" loading="lazy" class="mx-auto w-full max-w-[640px]" />
   <div>
-    <span class="rounded-full bg-brand-100 px-3 py-1 text-xs font-extrabold uppercase text-amber-800">{eyebrow}</span>
-    <h2 class="h-display mt-4 text-3xl sm:text-4xl">{title} <span class="text-brand-500">{hl}</span></h2>
-    <p class="mt-4 text-lg text-slate-700">{text}</p>
-    <ul class="mt-6 space-y-3">{points.map((p: string) => <li class="flex items-center gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full bg-brand-500 text-white"><Check size={14} stroke-width={3} /></span>{p}</li>)}</ul>
+    <Eyebrow>{eyebrow}</Eyebrow>
+    <h2 class="mt-5 text-4xl font-extrabold leading-[1.12] tracking-tight text-navy-900 lg:text-[2.85rem]">{title} <span class={accent ? 'text-accent' : 'text-brand-500'}>{hl}</span></h2>
+    {text && <p class="mt-5 text-lg leading-relaxed text-slate-800 lg:text-xl">{text}</p>}
+    <ul class="mt-6 space-y-3.5">
+      {points.map((p) => (
+        <li class="flex items-center gap-4 text-lg text-navy-900">
+          <span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand-500 text-white"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg></span>{p}
+        </li>
+      ))}
+    </ul>
   </div>
 </section>

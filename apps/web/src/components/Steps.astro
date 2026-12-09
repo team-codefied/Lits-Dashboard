@@ -1,17 +1,27 @@
 ---
-const { title, hl, sub, steps } = Astro.props as { title: string; hl: string; sub: string; steps: { icon: any; title: string; text: string }[] };
+/** Numbered four-step row with arrows. `band` = beige full-width background; steps may carry a phone image. */
+import { ArrowRight } from 'lucide-solid';
+interface Step { icon: any; title: string; text: string; img?: string }
+interface Props { title: string; hl: string; accent?: boolean; sub: string; band?: boolean; steps: Step[] }
+const { title, hl, accent = false, sub, band = true, steps } = Astro.props;
+const withImg = steps.some((s) => s.img);
 ---
-<section class="bg-brand-50/60 py-20">
-  <div class="mx-auto max-w-7xl px-5">
-    <h2 class="h-display text-center text-3xl sm:text-4xl">{title} <span class="text-brand-500">{hl}</span></h2>
-    <p class="mt-3 text-center text-lg">{sub}</p>
-    <ol class="mt-14 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+<section class={band ? 'bg-brand-50 py-14 lg:py-16' : 'py-14 lg:py-16'}>
+  <div class="mx-auto max-w-[1360px] px-5 lg:px-10">
+    <h2 class="text-center text-4xl font-extrabold tracking-tight text-navy-900 lg:text-[2.85rem]">{title} <span class={accent ? 'text-accent' : 'text-brand-500'}>{hl}</span></h2>
+    <p class="mt-3 text-center text-lg text-navy-900 lg:text-xl">{sub}</p>
+    <ol class="mt-14 flex flex-col gap-12 lg:flex-row lg:items-stretch lg:gap-0">
       {steps.map((s, i) => (
-        <li class="card relative px-6 pb-8 pt-10 text-center">
-          <span class="absolute -top-5 left-1/2 grid size-10 -translate-x-1/2 place-items-center rounded-full bg-brand-500 text-lg font-extrabold">{i + 1}</span>
-          <s.icon size={44} class="mx-auto text-brand-500" stroke-width={1.5} aria-hidden="true" />
-          <h3 class="mt-3 text-xl font-extrabold">{s.title}</h3><p class="mt-2 text-slate-700">{s.text}</p>
-        </li>
+        <>
+          <li class={`relative flex-1 rounded-[22px] text-center shadow-[0_6px_24px_rgba(1,18,35,0.06)] ${withImg ? 'bg-[#fdf9f6] px-4 pb-8 pt-9' : 'bg-white/90 px-6 pb-7 pt-10'}`}>
+            <span class="absolute -top-6 left-1/2 grid size-12 -translate-x-1/2 place-items-center rounded-full bg-brand-500 text-xl font-extrabold text-white shadow-md">{i + 1}</span>
+            {s.img && <img src={s.img} alt={`LITS app: ${s.title}`} width="476" height="522" loading="lazy" class="mx-auto -mt-2 mb-4 w-full max-w-[238px]" />}
+            <s.icon size={52} class="mx-auto text-brand-500" stroke-width={1.6} aria-hidden="true" />
+            <h3 class="mt-3 text-[1.4rem] font-extrabold tracking-tight text-navy-900 xl:whitespace-nowrap">{s.title}</h3>
+            <p class="mx-auto mt-2 max-w-[240px] text-lg leading-snug text-slate-800">{s.text}</p>
+          </li>
+          {i < steps.length - 1 && <li aria-hidden="true" class="hidden w-12 shrink-0 items-center justify-center text-brand-500 lg:flex"><ArrowRight size={26} stroke-width={2.4} /></li>}
+        </>
       ))}
     </ol>
   </div>

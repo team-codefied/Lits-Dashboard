@@ -1,0 +1,30 @@
+---
+/**
+ * Photo (with the design's play badge) beside copy. Either `stats` (one row) or `grid` (2 × 2) below the text,
+ * or free paragraphs via the default slot.
+ * The play badge is part of the design image; there is no video yet, so the image is not a link.
+ */
+import Eyebrow from './Eyebrow.astro';
+interface Item { icon: any; title: string; text: string }
+interface Props { img: string; imgAlt: string; eyebrow: string; upper?: boolean; title: string; hl: string; accent?: boolean; text?: string; stats?: Item[]; grid?: Item[] }
+const { img, imgAlt, eyebrow, upper = true, title, hl, accent = false, text, stats, grid } = Astro.props;
+---
+<section class="mx-auto grid max-w-[1280px] items-center gap-10 px-5 py-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:py-16">
+  <img src={img} alt={imgAlt} width="1200" height="540" loading="lazy" class="w-full" />
+  <div>
+    <Eyebrow upper={upper}>{eyebrow}</Eyebrow>
+    <h2 class="mt-4 text-4xl font-extrabold leading-[1.12] tracking-tight text-navy-900 lg:text-[2.6rem]">{title} <span class={accent ? 'text-accent' : 'text-brand-500'}>{hl}</span></h2>
+    {text && <p class="mt-4 text-lg leading-relaxed text-slate-800">{text}</p>}
+    <slot />
+    {stats && (
+      <ul class="mt-7 flex flex-wrap gap-x-9 gap-y-5">
+        {stats.map((s) => <li class="flex items-center gap-3"><s.icon size={40} class="shrink-0 text-brand-500" stroke-width={1.7} aria-hidden="true" /><span class="whitespace-nowrap leading-tight"><b class="block font-bold text-navy-900">{s.title}</b><span class="text-slate-700">{s.text}</span></span></li>)}
+      </ul>
+    )}
+    {grid && (
+      <ul class="mt-7 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        {grid.map((s) => <li class="flex items-start gap-4"><s.icon size={44} class="shrink-0 text-brand-500" stroke-width={1.6} aria-hidden="true" /><span><b class="block text-lg font-bold text-navy-900">{s.title}</b><span class="text-slate-700">{s.text}</span></span></li>)}
+      </ul>
+    )}
+  </div>
+</section>

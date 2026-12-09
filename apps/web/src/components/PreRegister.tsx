@@ -27,15 +27,17 @@ export default function PreRegister(props: { audience?: 'customer' | 'tradespers
   return (
     <Show when={state() !== 'done'} fallback={<p class="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 font-semibold text-brand-400" role="status"><CheckCircle2 size={20} /> You're on the list! We'll be in touch with launch updates.</p>}>
       <form onSubmit={submit} class="w-full" novalidate>
-        <div class="flex flex-col gap-2 rounded-2xl bg-white p-1.5 sm:flex-row sm:items-center">
-          <label class="flex flex-1 items-center gap-2 px-3 text-slate-500">
-            <Mail size={18} aria-hidden="true" />
+        <div class={`flex items-center rounded-full bg-white shadow-sm ${props.compact ? 'p-1' : 'p-1.5'}`}>
+          <label class="flex min-w-0 flex-1 items-center gap-3 pl-4 text-slate-600 sm:pl-6">
+            <Mail size={20} aria-hidden="true" class="shrink-0" />
             <span class="sr-only">Email address</span>
             <input type="email" required value={email()} onInput={(e) => setEmail(e.currentTarget.value)} placeholder="Enter your email address" autocomplete="email"
-              class="w-full min-h-11 bg-transparent text-sm text-ink outline-none placeholder:text-slate-400" aria-invalid={state() === 'error'} />
+              class={`w-full min-w-0 bg-transparent text-navy-900 outline-none placeholder:text-slate-500 ${props.compact ? 'h-10 text-[15px]' : 'h-12 text-base'}`} aria-invalid={state() === 'error'} />
           </label>
-          <button type="submit" disabled={state() === 'loading'} class="btn btn-primary whitespace-nowrap">
-            {state() === 'loading' ? 'Sending…' : props.compact ? '' : 'Pre-Register Now'} <ArrowRight size={16} aria-label={props.compact ? 'Pre-register' : undefined} />
+          <button type="submit" disabled={state() === 'loading'} aria-label={props.compact ? 'Pre-register' : undefined}
+            class={`inline-flex shrink-0 items-center justify-center gap-2 bg-brand-500 font-bold text-navy-900 transition hover:bg-brand-400 ${props.compact ? 'size-10 rounded-xl' : 'h-12 rounded-full px-5 text-base sm:h-14 sm:px-7 sm:text-lg'}`}>
+            {state() === 'loading' ? (props.compact ? '…' : 'Sending…') : props.compact ? null : <span class="hidden sm:inline">Pre-Register Now</span>}
+            {state() !== 'loading' && <ArrowRight size={20} aria-hidden="true" />}
           </button>
         </div>
         <Show when={state() === 'error'}><p class="mt-2 text-sm font-medium text-red-300" role="alert">{msg()}</p></Show>

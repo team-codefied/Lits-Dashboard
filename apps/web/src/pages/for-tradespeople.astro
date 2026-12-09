@@ -1,21 +1,35 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import Hero from '../components/Hero.astro';
-import PhoneMock from '../components/PhoneMock.astro';
 import Strip from '../components/Strip.astro';
 import Split from '../components/Split.astro';
 import Steps from '../components/Steps.astro';
+import Media from '../components/Media.astro';
 import CtaBand from '../components/CtaBand.astro';
-import { ShieldCheck, Users, TrendingUp, LayoutDashboard, UserPlus, Layers, Bell, LineChart } from 'lucide-solid';
+import { ShieldCheck, Users, TrendingUp, ContactRound, UserPlus, Layers, Bell, ChartNoAxesCombined, Zap, BarChart3, HardHat } from 'lucide-solid';
 ---
-<SiteLayout title="For Tradespeople – Get More Local Work" description="Showcase your skills, reach local customers, receive enquiries and manage your leads in one place with LITS." active="trade">
-  <Hero tag="For Tradespeople">
+<SiteLayout title="For Tradespeople – Get More Local Work" description="Showcase your skills, reach local customers, receive enquiries and manage your leads – all in one place with LITS." active="trade">
+  <Hero tag="For Tradespeople" img="/img/hero-tradespeople.webp" imgAlt="Smiling tradesperson in a LITS hard hat beside the LITS app home screen">
     <Fragment slot="title">Get More Local Work and <span class="text-brand-500">Grow Your Trade</span> Business with LITS</Fragment>
-    <Fragment slot="text">Showcase your skills, reach local customers, receive enquiries and manage your leads — all in one place.</Fragment>
-    <Fragment slot="visual"><PhoneMock variant="enquiries" /><PhoneMock variant="home" class="mt-10 hidden sm:block" /></Fragment>
+    <Fragment slot="text">Showcase your skills, reach local customers, receive enquiries and manage your leads – all in one place.</Fragment>
   </Hero>
-  <Strip items={[{ icon: ShieldCheck, title: 'Get Local Enquiries', text: 'Connect with nearby customers' }, { icon: Users, title: 'Build Your Visibility', text: 'Showcase your services and expertise' }, { icon: TrendingUp, title: 'Grow Your Revenue', text: 'Turn enquiries into real jobs' }, { icon: LayoutDashboard, title: 'Manage with Ease', text: 'Profile, enquiries and leads in one place' }]} />
-  <Split eyebrow="Why join LITS?" title="A Platform Built for" hl="Tradespeople" text="LITS helps you get discovered by local customers who are actively looking for trusted, skilled tradespeople in your area." points={['Create a professional business profile', 'Showcase your services, past work and reviews', 'Receive and manage customer enquiries', 'Build trust and win more local jobs', 'Grow your reputation with verified reviews']} variants={['enquiries', 'home']} />
-  <Steps title="How It Works for" hl="Tradespeople" sub="Get set up in minutes and start receiving local enquiries." steps={[{ icon: UserPlus, title: 'Create Your Profile', text: 'Sign up and set up your business details and services.' }, { icon: Layers, title: 'Get Discovered', text: 'Show up in local searches when customers look for your trade.' }, { icon: Bell, title: 'Receive Enquiries', text: 'Get notified about relevant job requests.' }, { icon: LineChart, title: 'Grow Your Business', text: 'Respond, win more work and build a strong local reputation.' }]} />
-  <CtaBand title="Join the LITS" hl="Tradesperson Community" text="Pre-register today, set up your profile early and be ready for launch in your area." audience="tradesperson" />
+  <Strip items={[
+    { icon: ShieldCheck, title: 'Get Local Enquiries', text: 'Connect with nearby customers' },
+    { icon: Users, title: 'Build Your Visibility', text: 'Showcase your services and expertise' },
+    { icon: TrendingUp, title: 'Grow Your Revenue', text: 'Turn enquiries into real jobs' },
+    { icon: ContactRound, title: 'Manage with Ease', text: 'Keep your profile, enquiries and leads in one place' },
+  ]} />
+  <Split img="/img/phones-tradespeople.webp" imgAlt="LITS app profile and enquiries screens" eyebrow="Why join LITS?" title="A Platform Built for" hl="Tradespeople" accent
+    text="LITS helps you get discovered by local customers who are actively looking for trusted, skilled tradespeople in your area."
+    points={['Create a professional business profile', 'Showcase your services, past work and reviews', 'Receive and manage customer enquiries', 'Build trust and win more local jobs', 'Grow your reputation with verified reviews']} />
+  <Steps title="How It Works for" hl="Tradespeople" accent sub="Get set up in minutes and start receiving local enquiries." steps={[
+    { icon: UserPlus, title: 'Create Your Profile', text: 'Sign up and set up your business details, services and service areas' },
+    { icon: Layers, title: 'Get Discovered', text: 'Show up in local searches when customers look for your trade' },
+    { icon: Bell, title: 'Receive Enquiries', text: 'Get notified about relevant job requests in your area' },
+    { icon: ChartNoAxesCombined, title: 'Grow Your Business', text: 'Respond, win more work and build a strong local reputation' },
+  ]} />
+  <Media img="/img/video-tradespeople.webp" imgAlt="Tradesperson drilling into a wall" eyebrow="Real value" title="Designed to Help You" hl="Win More Work" accent
+    text="Whether you're an electrician, plumber, builder or any other tradesperson, LITS gives you the tools, visibility and customer connections to keep your business busy and growing."
+    stats={[{ icon: Zap, title: 'More', text: 'Local Leads' }, { icon: ShieldCheck, title: 'Build', text: 'Trust & Credibility' }, { icon: BarChart3, title: 'Long-Term', text: 'Business Growth' }]} />
+  <CtaBand title="Join the" hl="LITS" after="Tradesperson Community" text="Pre-register today, set up your profile early and be ready for launch in your area." audience="tradesperson" icon={HardHat} />
 </SiteLayout>

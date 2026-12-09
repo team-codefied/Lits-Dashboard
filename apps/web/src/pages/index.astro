@@ -1,21 +1,35 @@
 ---
+/**
+ * Home. The Figma file has no separate Home artboard (its extra artboard is a copy of For Tradespeople),
+ * so this page is assembled from the design's own sections and visuals.
+ */
 import SiteLayout from '../layouts/SiteLayout.astro';
 import Hero from '../components/Hero.astro';
-import PhoneMock from '../components/PhoneMock.astro';
 import Strip from '../components/Strip.astro';
 import Split from '../components/Split.astro';
 import Steps from '../components/Steps.astro';
 import CtaBand from '../components/CtaBand.astro';
-import { MapPin, Scale, ShieldCheck, Zap, UserPlus, Layers, Search, BadgeCheck } from 'lucide-solid';
+import { Target, Users, Layers, BarChart3, UserPlus, Search, BadgeCheck } from 'lucide-solid';
 ---
-<SiteLayout title="Find, Compare, Connect with Local Trade Suppliers" description="LITS helps tradespeople and customers find local electrical suppliers, compare products and stock, and send enquiries directly." active="home">
-  <Hero tag="Local Intelligent Trade Search" secondaryHref="/features" secondary="Explore Features">
-    <Fragment slot="title">Find. Compare. <span class="text-brand-500">Connect.</span></Fragment>
-    <Fragment slot="text">Electrical suppliers, locally. For the trade, by the trade. Search products, check availability and enquire with trusted suppliers near you.</Fragment>
-    <Fragment slot="visual"><PhoneMock variant="home" class="-rotate-3" /><PhoneMock variant="map" class="mt-10 hidden sm:block rotate-3" /></Fragment>
+<SiteLayout title="Find, Compare, Connect with Local Trade Suppliers" description="LITS helps tradespeople, suppliers and customers find, compare and connect locally – all in one easy-to-use platform." active="home">
+  <Hero tag="Local Intelligent Trade Search" img="/img/hero-features.webp" imgAlt="LITS app splash and home screens beside a tradesperson in a hard hat" secondary="Explore Features" secondaryHref="/features">
+    <Fragment slot="title">Find. Compare. <span class="text-brand-500">Connect.</span> Local Trade, Made Simple</Fragment>
+    <Fragment slot="text">Find local suppliers, products and tradespeople, compare your options and get in touch directly – all in one place.</Fragment>
   </Hero>
-  <Strip items={[{ icon: MapPin, title: 'Local Suppliers', text: 'Discover suppliers near you' }, { icon: Scale, title: 'Compare Products', text: 'Prices, stock and brands side by side' }, { icon: ShieldCheck, title: 'Verified Businesses', text: 'Checked by the LITS team' }, { icon: Zap, title: 'Quick Enquiries', text: 'Request quotes in seconds' }]} />
-  <Split eyebrow="Built for the trade" title="Everything you need," hl="from local suppliers" text="Tradespeople source materials, suppliers showcase stock and manage enquiries, and customers find trusted professionals — all in one place." points={['Search local suppliers and products', 'Check stock and availability', 'Send enquiries and receive quotations', 'Track your activity and grow your network']} />
-  <Steps title="Get started in" hl="four steps" sub="From sign-up to your first quote in minutes." steps={[{ icon: UserPlus, title: 'Sign Up', text: 'Create your free account.' }, { icon: Layers, title: 'Choose Your Role', text: 'Tradesperson, supplier or customer.' }, { icon: Search, title: 'Search & Compare', text: 'Find local suppliers and products.' }, { icon: BadgeCheck, title: 'Connect & Trade', text: 'Enquire, get quotes and order.' }]} />
-  <CtaBand title="Get Early Access to" hl="LITS" text="Pre-register today and be among the first to find and connect with local trade suppliers." />
+  <Strip items={[
+    { icon: Target, title: 'Find Local Suppliers', text: 'Discover trusted suppliers near you' },
+    { icon: Users, title: 'Connect & Collaborate', text: 'Link up with verified tradespeople' },
+    { icon: Layers, title: 'Compare & Choose', text: 'Browse options, compare details and get the best fit' },
+    { icon: BarChart3, title: 'Grow Your Business', text: 'Get discovered, win more work and build your network' },
+  ]} />
+  <Steps band={false} title="How" hl="LITS Works" sub="A simple, step-by-step process to get you connected and trading faster." steps={[
+    { icon: UserPlus, img: '/img/step-1.webp', title: 'Sign Up', text: 'Create your free account and tell us who you are (e.g. tradesperson, supplier or customer).' },
+    { icon: Layers, img: '/img/step-2.webp', title: 'Choose Your Role', text: 'Select the role that best fits you so we can give you the right tools and features.' },
+    { icon: Search, img: '/img/step-3.webp', title: 'Search & Compare', text: 'Find local suppliers, products and tradespeople and compare options, ratings and details.' },
+    { icon: BadgeCheck, img: '/img/step-4.webp', title: 'Connect & Trade', text: 'Get in touch directly, place enquiries and build long-term trade relationships.' },
+  ]} />
+  <Split img="/img/phones-features.webp" imgAlt="LITS app supplier map and enquiries screens" eyebrow="Built for the trade" title="Designed for the Real Needs of" hl="the Trade"
+    text="Whether you're sourcing materials, offering services or looking for new work, LITS gives you the tools to do it faster, easier and more effectively."
+    points={['Saves time and effort', 'Connects the right people', 'Supports local trade communities', 'Helps you grow your business']} />
+  <CtaBand title="Be Among the First to Use" hl="LITS" text="Pre-register today for early access, launch updates and exclusive offers." />
 </SiteLayout>

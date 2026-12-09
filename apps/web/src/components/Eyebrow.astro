@@ -1,0 +1,4 @@
+---
+const { upper = true } = Astro.props;
+---
+<span class={`inline-block rounded-full bg-[#fde9b8] px-4 py-1.5 text-sm font-bold text-[#3d2604] ${upper ? 'uppercase tracking-wide' : ''}`}><slot /></span>

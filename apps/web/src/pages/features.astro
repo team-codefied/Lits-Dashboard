@@ -1,31 +1,47 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import Hero from '../components/Hero.astro';
-import PhoneMock from '../components/PhoneMock.astro';
 import Strip from '../components/Strip.astro';
 import Split from '../components/Split.astro';
 import CtaBand from '../components/CtaBand.astro';
-import { Target, Users, Layers, TrendingUp, Search, MapPin, Boxes, UserCog, ArrowLeftRight, MessagesSquare, Star, Bell, BarChart3 } from 'lucide-solid';
+import { Target, Users, Layers, BarChart3, Search, MapPin, Boxes, ArrowLeftRight, MessagesSquare, Star, Bell } from 'lucide-solid';
 const features = [
-  [Search, 'Smart Search', 'Quickly find local suppliers, products and tradespeople in your area.'], [MapPin, 'Local & Verified Listings', 'Only genuine, verified businesses and professionals you can trust.'], [Boxes, 'Product & Service Discovery', 'Explore a wide range of products, tools and trade services in one place.'],
-  [UserCog, 'Role-Based Access', 'A tailored experience for tradespeople, suppliers and customers.'], [ArrowLeftRight, 'Compare Options', 'View key details, compare suppliers and choose what works best for you.'], [MessagesSquare, 'Direct Communication', 'Get in touch easily, request information and build lasting trade relationships.'],
-  [Star, 'Save & Shortlist', 'Keep your favourite suppliers and products for quick access later.'], [Bell, 'Real-Time Updates', 'Stay informed with notifications on enquiries, quotes and orders.'], [BarChart3, 'Business Growth Tools', 'Increase your visibility and track enquiries, quotes and revenue.'],
+  { icon: Search, title: 'Smart Search', text: 'Quickly find local suppliers, products and tradespeople in your area.' },
+  { icon: MapPin, title: 'Local & Verified Listings', text: 'Only genuine, verified businesses and professionals you can trust.' },
+  { icon: Boxes, title: 'Product & Service Discovery', text: 'Explore a wide range of products, tools and trade services in one place.' },
+  { icon: Users, title: 'Role-Based Access', text: 'A tailored experience for tradespeople, suppliers and customers.' },
+  { icon: ArrowLeftRight, title: 'Compare Options', text: 'View key details, compare suppliers and choose what works best for you.' },
+  { icon: MessagesSquare, title: 'Direct Communication', text: 'Get in touch easily, request information and build lasting trade relationships.' },
+  { icon: Star, title: 'Save & Shortlist', text: 'Keep your favourite suppliers and products for quick access later.' },
+  { icon: Bell, title: 'Real-Time Updates', text: 'Stay informed with the latest listings, offers and trade updates.' },
+  { icon: BarChart3, title: 'Business Growth Tools', text: 'Increase your visibility, get discovered and reach more local customers.' },
 ];
 ---
-<SiteLayout title="Platform Features" description="Smart search, verified listings, enquiries and quotations, saved shortlists and growth tools for tradespeople, suppliers and customers." active="features">
-  <Hero tag="Platform Features" secondary="See Features in Action" secondaryHref="/how-it-works">
-    <Fragment slot="title">Powerful Features for Tradespeople, <span class="text-brand-500">Suppliers and Customers</span></Fragment>
+<SiteLayout title="Features – Powerful Tools for the Local Trade" description="Everything you need to find, compare, connect and grow local trades — all in one easy-to-use platform." active="features">
+  <Hero tag="Platform Features" img="/img/hero-features.webp" imgAlt="LITS app splash and home screens beside a tradesperson in a hard hat" secondary="See Features in Action" secondaryHref="#explore">
+    <Fragment slot="title">Powerful Features for Tradespeople, <span class="text-brand-500">Suppliers</span> and <span class="text-brand-500">Customers</span></Fragment>
     <Fragment slot="text">Everything you need to find, compare, connect and grow local trades — all in one easy-to-use platform.</Fragment>
-    <Fragment slot="visual"><PhoneMock variant="home" /><PhoneMock variant="map" class="mt-10 hidden sm:block" /></Fragment>
   </Hero>
-  <Strip items={[{ icon: Target, title: 'Find Local Suppliers', text: 'Discover trusted suppliers near you' }, { icon: Users, title: 'Connect & Collaborate', text: 'Link up with verified tradespeople' }, { icon: Layers, title: 'Compare & Choose', text: 'Browse options and get the best fit' }, { icon: TrendingUp, title: 'Grow Your Business', text: 'Get discovered and win more work' }]} />
-  <section class="mx-auto max-w-7xl px-5 py-20">
-    <h2 class="h-display text-center text-3xl sm:text-4xl">Explore <span class="text-brand-500">LITS</span> Features</h2>
-    <p class="mt-3 text-center text-lg">A complete set of tools to make local trade search, sourcing and business growth simple.</p>
-    <ul class="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      {features.map(([I, t, d]: any) => <li class="card flex gap-4 p-6"><span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-100"><I size={28} class="text-brand-600" stroke-width={1.7} /></span><div><h3 class="text-lg font-extrabold">{t}</h3><p class="mt-1 text-slate-700">{d}</p></div></li>)}
+  <Strip items={[
+    { icon: Target, title: 'Find Local Suppliers', text: 'Discover trusted suppliers near you' },
+    { icon: Users, title: 'Connect & Collaborate', text: 'Link up with verified tradespeople' },
+    { icon: Layers, title: 'Compare & Choose', text: 'Browse options, compare details and get the best fit' },
+    { icon: BarChart3, title: 'Grow Your Business', text: 'Get discovered, win more work and build your network' },
+  ]} />
+  <section id="explore" class="mx-auto max-w-[1360px] scroll-mt-24 px-5 pb-6 pt-16 lg:px-10">
+    <h2 class="text-center text-4xl font-extrabold tracking-tight text-navy-900 lg:text-[2.85rem]">Explore <span class="text-brand-500">LITS</span> Features</h2>
+    <p class="mt-3 text-center text-lg text-navy-900 lg:text-xl">A complete set of tools to make local trade search, sourcing and business growth simple.</p>
+    <ul class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {features.map((f) => (
+        <li class="flex items-start gap-6 rounded-[18px] border border-slate-200/80 bg-white p-6 shadow-[0_4px_18px_rgba(1,18,35,0.04)]">
+          <span class="grid size-20 shrink-0 place-items-center rounded-2xl bg-brand-100 text-brand-500"><f.icon size={40} stroke-width={1.7} aria-hidden="true" /></span>
+          <div><h3 class="text-xl font-extrabold tracking-tight text-navy-900">{f.title}</h3><p class="mt-1.5 text-[17px] leading-snug text-slate-800">{f.text}</p></div>
+        </li>
+      ))}
     </ul>
   </section>
-  <Split eyebrow="Built for the trade" title="Designed for the Real Needs of" hl="the Trade" text="Whether you're sourcing materials, offering services or looking for new work, LITS gives you the tools to do it faster, easier and more effectively." points={['Saves time and effort', 'Connects the right people', 'Supports local trade communities', 'Helps you grow your business']} variants={['map', 'enquiries']} />
+  <Split img="/img/phones-features.webp" imgAlt="LITS app supplier map and enquiries screens" eyebrow="Built for the trade" title="Designed for the Real Needs of" hl="the Trade"
+    text="Whether you're sourcing materials, offering services or looking for new work, LITS gives you the tools to do it faster, easier and more effectively."
+    points={['Saves time and effort', 'Connects the right people', 'Supports local trade communities', 'Helps you grow your business']} />
   <CtaBand title="Be the First to Experience" hl="LITS" text="Pre-register today for early access, launch updates and exclusive offers." />
 </SiteLayout>

@@ -1,10 +1,19 @@
 ---
+/** Navy pre-registration band. The form posts to the API and stores the email. */
 import PreRegister from './PreRegister';
-const { title, hl, text, audience = 'customer' } = Astro.props;
+import { Rocket } from 'lucide-solid';
+interface Props { title: string; hl: string; after?: string; text: string; audience?: 'customer' | 'tradesperson'; icon?: any }
+const { title, hl, after = '', text, audience = 'customer', icon: Icon = Rocket } = Astro.props;
 ---
-<section id="pre-register" class="mx-auto max-w-7xl px-5 py-10 scroll-mt-24">
-  <div class="grid items-center gap-6 rounded-3xl bg-navy-900 p-8 text-white md:grid-cols-[1fr_1.1fr] md:p-10">
-    <div><h2 class="h-display text-2xl sm:text-3xl">{title} <span class="text-brand-500">{hl}</span></h2><p class="mt-2 text-slate-300">{text}</p></div>
+<section id="pre-register" class="mx-auto max-w-[1380px] scroll-mt-28 px-5 pb-6 pt-4 lg:px-10">
+  <div class="grid items-center gap-6 rounded-[26px] bg-navy-900 px-6 py-7 text-white sm:px-8 lg:grid-cols-[1fr_minmax(0,560px)] lg:px-10">
+    <div class="flex items-center gap-5 lg:gap-7">
+      <Icon size={78} class="hidden shrink-0 text-brand-500 sm:block" stroke-width={1.5} aria-hidden="true" />
+      <div>
+        <h2 class="text-[1.6rem] font-extrabold leading-tight tracking-tight lg:text-[1.85rem]">{title} <span class="text-brand-500">{hl}</span>{after && ` ${after}`}</h2>
+        <p class="mt-1.5 text-lg leading-snug text-white/90">{text}</p>
+      </div>
+    </div>
     <PreRegister client:visible audience={audience} />
   </div>
 </section>

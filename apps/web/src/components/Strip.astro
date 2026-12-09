@@ -1,10 +1,14 @@
 ---
+/** White benefits card that overlaps the bottom of the hero. */
 const { items } = Astro.props as { items: { icon: any; title: string; text: string }[] };
 ---
-<div class="relative z-10 mx-auto -mt-16 max-w-7xl px-5">
-  <ul class="grid gap-px overflow-hidden rounded-3xl bg-line shadow-xl sm:grid-cols-2 lg:grid-cols-4">
-    {items.map((i) => (
-      <li class="flex items-start gap-3 bg-white p-6"><i.icon size={34} class="shrink-0 text-brand-500" stroke-width={1.6} aria-hidden="true" /><div><h3 class="font-bold">{i.title}</h3><p class="text-sm text-muted">{i.text}</p></div></li>
+<div class="relative z-10 mx-auto -mt-0 max-w-[1360px] px-5 pt-6 lg:px-10 xl:-mt-14 xl:pt-0">
+  <ul class="grid gap-y-6 rounded-[24px] bg-white px-6 py-7 shadow-[0_12px_40px_rgba(1,18,35,0.10)] ring-1 ring-slate-100 sm:grid-cols-2 lg:grid-cols-4 lg:px-4">
+    {items.map((i, n) => (
+      <li class={`flex items-start gap-4 lg:px-5 xl:px-6 ${n > 0 ? 'lg:border-l lg:border-slate-200' : ''}`}>
+        <i.icon size={48} class="shrink-0 text-brand-500" stroke-width={1.6} aria-hidden="true" />
+        <div><h3 class="text-lg font-bold text-navy-900 xl:whitespace-nowrap">{i.title}</h3><p class="mt-0.5 text-[15px] leading-snug text-slate-700">{i.text}</p></div>
+      </li>
     ))}
   </ul>
 </div>

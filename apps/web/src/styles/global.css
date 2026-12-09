@@ -1,17 +1,19 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/inter';
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --color-navy-950: #070f1f;
-  --color-navy-900: #0a1730;
-  --color-navy-800: #0f2040;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-navy-950: #000b18;
+  --color-navy-900: #011223;
+  --color-navy-800: #0a2038;
   --color-navy-700: #1a2f55;
-  --color-brand-50: #fff8e6;
-  --color-brand-100: #ffefc2;
-  --color-brand-400: #ffc233;
-  --color-brand-500: #fdb913;
-  --color-brand-600: #e8a400;
+  --color-brand-50: #fdf7f0;
+  --color-brand-100: #fef2d6;
+  --color-brand-400: #ffc21f;
+  --color-brand-500: #fdb401;
+  --color-accent: #f8800a;
+  --color-hero: #001326;
+  --color-brand-600: #e5a200;
   --color-ink: #0f172a;
   --color-muted: #64748b;
   --color-line: #e8ecf2;
