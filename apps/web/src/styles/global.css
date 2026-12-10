@@ -43,8 +43,10 @@
   .h-display { @apply font-extrabold tracking-tight leading-[1.1]; }
 }
 
-.safe-top { padding-top: env(safe-area-inset-top); }
-.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+/* Room for the status bar / gesture bar, added on top of the element's own padding (a transparent border, so it never
+   replaces pt-4 etc.; the background still paints under it). */
+.safe-top { border-top: env(safe-area-inset-top, 0px) solid transparent; }
+.safe-bottom { border-bottom: env(safe-area-inset-bottom, 0px) solid transparent; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
@@ -52,3 +54,10 @@
 .role-photo { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 45%); mask-image: linear-gradient(90deg, transparent 0, #000 45%); }
 /* App: home hero photo fades into the navy on its left and bottom. */
 .hero-photo { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 35%), linear-gradient(0deg, transparent 0, #000 25%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 35%), linear-gradient(0deg, transparent 0, #000 25%); mask-composite: intersect; }
+
+/* Mobile app: the designs are drawn denser than the browser default, so the app runs on a 14px base
+   (all Tailwind sizes are rem) and icons, which are sized in px, are scaled to match. */
+html.app-scale { font-size: 87.5%; }
+html.app-scale svg.lucide { zoom: 0.875; }
+/* Dark map, as in the design, from the standard OpenStreetMap tiles. */
+.map-dark .leaflet-tile-pane { filter: grayscale(1) invert(0.93) sepia(0.4) hue-rotate(180deg) saturate(1.7) brightness(0.8) contrast(1.05); }

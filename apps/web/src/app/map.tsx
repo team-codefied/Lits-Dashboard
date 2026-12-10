@@ -20,5 +20,5 @@ export default function SupplierMap(p: { items: any[]; center: { lat: number; ln
   });
   createEffect(() => { const c = p.center; if (map) map.setView([c.lat, c.lng], map.getZoom()); });
   onCleanup(() => map?.remove());
-  return <div ref={el} class="size-full" role="application" aria-label="Map of suppliers" />;
+  return <div ref={el} class="map-dark size-full" role="application" aria-label="Map of suppliers" />;
 }

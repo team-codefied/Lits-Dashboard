@@ -101,15 +101,22 @@ const productImg: Record<string, string[]> = {
 };
 // Photographed products are listed first (newest), one of each before any repeats, as in the design.
 const base = Date.now() + 3_600_000; let pi = 0;
+const designLead: Record<string, [string, number]> = {
+  'Twin & Earth Cable': ['Rexel UK', 42.5], 'BG Double Socket': ['CEF', 3.2], 'LED Downlight': ['City Electrical Wholesale', 12.9],
+  'Consumer Unit': ['Edmundson Electrical', 28.75], 'Cordless Drill': ['Toolstation', 89], 'Cat6 Network Cable': ['CEF', 54],
+};
 for (const [name, imgs] of Object.entries(productImg)) {
-  const rows = await prisma.product.findMany({ where: { name }, select: { id: true }, orderBy: { id: 'asc' } });
-  for (const [ri, r] of rows.entries()) await prisma.product.update({ where: { id: r.id }, data: { imageUrls: imgs.map((i) => `${IMG}${i}.webp`), featured: true, createdAt: new Date(base - ri * 60_000 - pi * 1000) } });
+  // The design's Browse Products page shows each of these from a particular supplier at a particular price: list that one first.
+  const [leadBiz, leadPrice] = designLead[name] ?? [];
+  const rows = (await prisma.product.findMany({ where: { name }, select: { id: true, business: { select: { name: true } } }, orderBy: { id: 'asc' } }))
+    .sort((x, y) => Number(y.business.name === leadBiz) - Number(x.business.name === leadBiz));
+  for (const [ri, r] of rows.entries()) await prisma.product.update({ where: { id: r.id }, data: { imageUrls: imgs.map((i) => `${IMG}${i}.webp`), featured: true, createdAt: new Date(base - ri * 60_000 - pi * 1000), ...(ri === 0 && leadPrice && r.business.name === leadBiz ? { price: leadPrice } : {}) } });
   pi++;
 }
 
 // Tradesperson (also discoverable by customers) + customers
 const tradie = await mkUser('trade@lits.test', 'James Carter', 'TRADESPERSON', { city: 'Manchester' });
-const tb = await prisma.business.create({ data: { ownerId: tradie.id, type: 'TRADESPERSON', name: 'Carter Electrical Ltd', slug: 'carter-electrical', tagline: 'Domestic & commercial electrician', city: 'London', lat: 51.52, lng: -0.1, services: ['Rewires', 'EICR', 'Consumer unit upgrades'], tradeCategory: 'Electrical', verification: 'UNDER_REVIEW', description: 'NICEIC approved electrician covering Greater London.' } });
+const tb = await prisma.business.create({ data: { ownerId: tradie.id, type: 'TRADESPERSON', name: 'Carter Electrical Ltd', slug: 'carter-electrical', tagline: 'Domestic & commercial electrician', city: 'London', lat: 51.462, lng: -0.215, services: ['Rewires', 'EICR', 'Consumer unit upgrades'], tradeCategory: 'Electrical', verification: 'UNDER_REVIEW', description: 'NICEIC approved electrician covering Greater London.' } });
 const john = await mkUser('customer@lits.test', 'John Doe', 'CUSTOMER', { avatarUrl: '/img/app/avatar-john.webp' });
 const sarah = await mkUser('sarah@lits.test', 'Sarah Khan', 'CUSTOMER');
 await mkUser('pending@lits.test', 'Pending Verify', 'CUSTOMER', { emailVerifiedAt: null });

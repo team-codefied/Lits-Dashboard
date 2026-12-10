@@ -16,16 +16,16 @@ const bizTabs = (): Tab[] => [
 export function BottomNav() {
   const tabs = () => (user()?.role === 'SUPPLIER' || user()?.role === 'RETAILER' ? bizTabs() : buyerTabs());
   return (
-    <nav class="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 rounded-t-3xl border-t border-slate-100 bg-white/95 px-1.5 pt-2.5 shadow-[0_-6px_24px_rgba(1,18,35,0.06)] backdrop-blur safe-bottom" aria-label="Primary">
+    <nav class="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 rounded-t-3xl border-t border-slate-100 bg-white/95 px-1.5 pb-2 pt-2.5 shadow-[0_-6px_24px_rgba(1,18,35,0.06)] backdrop-blur safe-bottom" aria-label="Primary">
       <ul class="flex items-stretch justify-between pb-1">
         <For each={tabs()}>{(t) => {
           const active = () => pathOnly().startsWith(t.to);
           return (
             <li class="flex-1">
-              <a href={`#${t.to}`} aria-current={active() ? 'page' : undefined} class="relative flex min-h-12 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+              <a href={`#${t.to}`} aria-current={active() ? 'page' : undefined} class="relative flex min-h-12 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold">
                 <span class={`grid h-9 w-14 place-items-center rounded-full transition ${active() ? 'bg-[#fdd56a] text-navy-950' : 'text-ink'}`}><t.icon size={23} stroke-width={active() ? 2.4 : 1.8} /></span>
                 <span class={active() ? 'font-bold text-ink' : 'font-medium text-slate-700'}>{t.label}</span>
-                <Show when={t.badge && t.badge() > 0}><span class="absolute right-[18%] top-0 grid min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{t.badge!()}</span></Show>
+                <Show when={t.badge && t.badge() > 0}><span class="absolute right-[18%] top-0 grid min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[0.625rem] font-bold text-white">{t.badge!()}</span></Show>
               </a>
             </li>
           );
@@ -48,7 +48,7 @@ export function BellButton(props: { dark?: boolean; plain?: boolean }) {
   return (
     <button onClick={() => navigate('/notifications')} class={`relative grid size-11 place-items-center rounded-full ${props.dark ? 'bg-white/10 text-white' : props.plain ? 'text-ink' : 'bg-white text-ink shadow-sm border border-line'}`} aria-label={`Notifications${unread() ? `, ${unread()} unread` : ''}`}>
       <Bell size={props.plain ? 24 : 21} />
-      <Show when={unread() > 0}><span class="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{unread() > 99 ? '99+' : unread()}</span></Show>
+      <Show when={unread() > 0}><span class="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[0.625rem] font-bold text-white">{unread() > 99 ? '99+' : unread()}</span></Show>
     </button>
   );
 }

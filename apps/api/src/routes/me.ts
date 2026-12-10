@@ -5,7 +5,7 @@ import { changePasswordSchema, profileUpdateSchema, reviewSchema } from '@lits/s
 import { prisma } from '../lib/db.js';
 import { HttpError, badRequest, forbidden, notFound } from '../lib/errors.js';
 import { audit, notify } from '../lib/services.js';
-import { bizCard, productCard } from '../lib/serialize.js';
+import { bizCard, originFrom, productCard } from '../lib/serialize.js';
 import { parse } from '../app.js';
 import { sessionUser } from './auth.js';
 
@@ -64,13 +64,14 @@ export async function meRoutes(app: FastifyInstance) {
 
   /* ---- Saved (favourites) ---- */
   app.get('/me/saved', authed, async (req) => {
+    const origin = originFrom(req.query as { lat?: string; lng?: string });
     const rows = await prisma.savedItem.findMany({
       where: { userId: req.me.id }, orderBy: { createdAt: 'desc' },
       include: { business: { include: bizInc }, product: { include: { business: { include: bizInc }, category: true } } },
     });
     return {
-      businesses: rows.filter((r) => r.business).map((r) => bizCard(r.business!)),
-      products: rows.filter((r) => r.product).map((r) => productCard(r.product!)),
+      businesses: rows.filter((r) => r.business).map((r) => bizCard(r.business!, origin)),
+      products: rows.filter((r) => r.product).map((r) => productCard(r.product!, origin)),
     };
   });
   app.get('/me/saved/ids', authed, async (req) => {

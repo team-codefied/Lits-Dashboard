@@ -40,7 +40,7 @@ export function RoleSelect() {
             <img src={`/img/app/${r.img}.webp`} alt="" class="role-photo pointer-events-none absolute inset-y-0 right-0 h-full w-[46%] object-cover" />
             <div class="relative flex gap-3"><span class="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-500 text-navy-900"><r.icon size={26} /></span>
               <div class="max-w-[62%]"><h2 class="text-xl font-bold">{r.title}</h2><p class="text-sm leading-snug text-slate-300">{r.text}</p>
-                <ul class="mt-2.5 grid gap-1.5 text-[13px]">{r.points.map((p) => <li class="flex items-center gap-2 whitespace-nowrap"><span class="grid size-4 shrink-0 place-items-center rounded-full bg-brand-500 text-navy-900"><Check size={11} stroke-width={4} /></span>{p}</li>)}</ul></div></div>
+                <ul class="mt-2.5 grid gap-1.5 text-[0.8125rem]">{r.points.map((p) => <li class="flex items-center gap-2 whitespace-nowrap"><span class="grid size-4 shrink-0 place-items-center rounded-full bg-brand-500 text-navy-900"><Check size={11} stroke-width={4} /></span>{p}</li>)}</ul></div></div>
           </button>
         )}</For>
       </div>
@@ -58,9 +58,22 @@ const Steps = (p: { step: 1 | 2 | 3 }) => (
   </ol>
 );
 
+/** Sign-up field as drawn in the design: icon, then the label above the value, in one bordered box. */
+const BoxField = (p: { icon: any; label: string; error?: string; hint?: string; children: any }) => (
+  <div><label class={`flex items-center gap-3 rounded-2xl border bg-white px-4 py-2.5 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/25 ${p.error ? 'border-red-400' : 'border-slate-200'}`}><p.icon size={22} class="shrink-0 text-slate-600" stroke-width={1.7} /><span class="min-w-0 flex-1"><span class="block text-[0.8125rem] font-medium text-slate-700">{p.label}</span>{p.children}</span></label>
+    <Show when={p.error} fallback={<Show when={p.hint}><p class="mt-1 px-1 text-xs text-muted">{p.hint}</p></Show>}><p class="mt-1 px-1 text-xs font-medium text-red-600" role="alert">{p.error}</p></Show></div>
+);
+const bare = 'block w-full bg-transparent py-0.5 text-[0.9375rem] outline-none placeholder:text-slate-400';
+
 const PwInput = (p: { value: string; onInput: (v: string) => void; autocomplete?: string; placeholder?: string }) => {
   const [show, setShow] = createSignal(false);
   return <div class="relative"><Lock size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10 pr-11" type={show() ? 'text' : 'password'} value={p.value} onInput={(e) => p.onInput(e.currentTarget.value)} autocomplete={p.autocomplete ?? 'current-password'} placeholder={p.placeholder ?? 'Password'} /><button type="button" class="absolute right-1 top-1 grid size-10 place-items-center text-slate-500" onClick={() => setShow(!show())} aria-label={show() ? 'Hide password' : 'Show password'}>{show() ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>;
+};
+
+/** Password input without its own box, for BoxField. */
+const PwBare = (p: { value: string; onInput: (v: string) => void }) => {
+  const [show, setShow] = createSignal(false);
+  return <span class="flex items-center"><input class={bare} type={show() ? 'text' : 'password'} value={p.value} onInput={(e) => p.onInput(e.currentTarget.value)} autocomplete="new-password" placeholder="••••••••" /><button type="button" class="-my-2 -mr-2 grid size-10 shrink-0 place-items-center text-slate-500" onClick={(e) => { e.preventDefault(); setShow(!show()); }} aria-label={show() ? 'Hide password' : 'Show password'}>{show() ? <EyeOff size={20} /> : <Eye size={20} />}</button></span>;
 };
 
 export function Register() {
@@ -90,15 +103,15 @@ export function Register() {
   return (
     <div class="mx-auto min-h-dvh max-w-[480px] bg-white px-5 pb-10 safe-top">
       <button class="mt-4 grid size-11 place-items-center rounded-full hover:bg-slate-100" onClick={() => back('/role')} aria-label="Back"><ArrowLeft /></button>
-      <div class="text-center"><h1 class="text-3xl font-extrabold">Create your account</h1><p class="mt-1 text-muted">Let's get your details set up</p></div>
+      <div class="text-center"><h1 class="text-3xl font-extrabold">Create your account</h1><p class="mt-1 text-slate-600">Let's get your details set up</p></div>
       <Steps step={2} />
-      <form onSubmit={submit} class="space-y-4" novalidate>
-        <Field label="I am a" ><select class="input" value={role()} onChange={(e) => setRole(e.currentTarget.value)}><option value="CUSTOMER">Customer</option><option value="TRADESPERSON">Tradesperson</option><option value="SUPPLIER">Supplier (wholesale)</option><option value="RETAILER">Retailer</option></select></Field>
-        <Field label="Full Name" error={errs().name}><div class="relative"><UserIcon size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10" value={f().name} onInput={(e) => set('name')(e.currentTarget.value)} placeholder="John Smith" autocomplete="name" /></div></Field>
-        <Show when={needsBiz()}><Field label={role() === 'TRADESPERSON' ? 'Business / trading name' : 'Business name'} error={errs().businessName}><input class="input" value={f().businessName} onInput={(e) => set('businessName')(e.currentTarget.value)} placeholder="Carter Electrical Ltd" /></Field></Show>
-        <Field label="Email Address" error={errs().email}><div class="relative"><Mail size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10" type="email" value={f().email} onInput={(e) => set('email')(e.currentTarget.value)} placeholder="john.smith@example.com" autocomplete="email" inputmode="email" /></div></Field>
-        <Field label="Phone Number" error={errs().phone}><div class="relative"><Phone size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10" type="tel" value={f().phone} onInput={(e) => set('phone')(e.currentTarget.value)} placeholder="+44 7123 456789" autocomplete="tel" /></div></Field>
-        <Field label="Password" error={errs().password} hint="At least 8 characters, with a letter and a number"><PwInput value={f().password} onInput={set('password')} autocomplete="new-password" /></Field>
+      <p class="-mt-2 mb-4 text-center text-sm text-slate-600">Signing up as <b class="text-ink">{({ CUSTOMER: 'Customer', TRADESPERSON: 'Tradesperson', SUPPLIER: 'Supplier', RETAILER: 'Retailer' } as Record<string, string>)[role()]}</b> · <a href="#/role" class="font-semibold text-brand-600">Change</a></p>
+      <form onSubmit={submit} class="space-y-3.5" novalidate>
+        <BoxField icon={UserIcon} label="Full Name" error={errs().name}><input class={bare} value={f().name} onInput={(e) => set('name')(e.currentTarget.value)} placeholder="John Smith" autocomplete="name" /></BoxField>
+        <Show when={needsBiz()}><BoxField icon={Store} label={role() === 'TRADESPERSON' ? 'Business / Trading Name' : 'Business Name'} error={errs().businessName}><input class={bare} value={f().businessName} onInput={(e) => set('businessName')(e.currentTarget.value)} placeholder="Carter Electrical Ltd" autocomplete="organization" /></BoxField></Show>
+        <BoxField icon={Mail} label="Email Address" error={errs().email}><input class={bare} type="email" value={f().email} onInput={(e) => set('email')(e.currentTarget.value)} placeholder="john.smith@example.com" autocomplete="email" inputmode="email" /></BoxField>
+        <BoxField icon={Phone} label="Phone Number" error={errs().phone}><span class="flex items-center gap-2"><span class="flex shrink-0 items-center gap-1 rounded-md border border-slate-200 px-1.5 py-0.5 text-sm" aria-label="United Kingdom">🇬🇧</span><input class={bare} type="tel" value={f().phone} onInput={(e) => set('phone')(e.currentTarget.value)} placeholder="+44 7123 456789" autocomplete="tel" /></span></BoxField>
+        <BoxField icon={Lock} label="Password" error={errs().password} hint="At least 8 characters, with a letter and a number"><PwBare value={f().password} onInput={set('password')} /></BoxField>
         <div class="flex gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600"><Lock size={18} class="mt-0.5 shrink-0 text-navy-700" />Your data is secure and will only be used for your LITS account.</div>
         <Show when={errs()._}><p class="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{errs()._}</p></Show>
         <button class="btn btn-primary w-full justify-between py-4 text-base" disabled={busy()}>{busy() ? <Spinner /> : <>Continue <ArrowRight /></>}</button>
@@ -154,6 +167,12 @@ export function Verify() {
   );
 }
 
+const SOCIAL: [string, any][] = [
+  ['Google', <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>],
+  ['Apple', <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#111" d="M16.4 12.7c0-2.6 2.1-3.8 2.2-3.9a4.8 4.8 0 0 0-3.8-2c-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9a5 5 0 0 0-4.2 2.6c-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 2 .8 3.3.8 1.4 0 2.2-1.2 3-2.5a10 10 0 0 0 1.4-2.8c-.1 0-2.7-1-2.7-4.2zM13.9 5c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>],
+  ['Microsoft', <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#F25022" d="M1 1h10.5v10.5H1z"/><path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z"/><path fill="#00A4EF" d="M1 12.5h10.5V23H1z"/><path fill="#FFB900" d="M12.5 12.5H23V23H12.5z"/></svg>],
+];
+
 export function Login() {
   const [email, setEmail] = createSignal(''); const [pw, setPw] = createSignal('');
   const [err, setErr] = createSignal(''); const [busy, setBusy] = createSignal(false);
@@ -179,7 +198,7 @@ export function Login() {
         <Show when={err()}><p class="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{err()}</p></Show>
         <button class="btn btn-primary w-full py-4 text-base" disabled={busy()}>{busy() ? <Spinner /> : 'Sign In'}</button>
         <div class="flex items-center gap-3 py-2 text-sm text-muted"><span class="h-px flex-1 bg-line" />or continue with<span class="h-px flex-1 bg-line" /></div>
-        <div class="grid grid-cols-3 gap-3">{['Google', 'Apple', 'Microsoft'].map((n) => <button type="button" disabled title="Requires provider credentials — not enabled in this Beta" class="btn btn-outline flex-col gap-0.5 py-2 text-xs font-medium">{n}<span class="text-[10px] text-muted">Coming soon</span></button>)}</div>
+        <div class="grid grid-cols-3 gap-3">{SOCIAL.map(([n, mark]) => <button type="button" onClick={() => toast(`Sign in with ${n} is coming soon`)} class="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 py-3 text-sm font-medium text-slate-700">{mark}{n}</button>)}</div>
         <p class="pt-3 text-center text-sm">Don't have an account? <a href="#/role" class="font-bold text-brand-600">Sign Up</a></p>
       </form>
     </DarkBg>
