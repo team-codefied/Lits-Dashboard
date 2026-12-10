@@ -1,12 +1,15 @@
 import { createSignal, For, Show, createResource, onCleanup, Suspense } from 'solid-js';
-import { Search, Send, FileText, Check, X, Bell, LogOut, Lock, User as UserIcon, Briefcase, ShieldCheck, Camera, Star, CheckCheck, ChevronRight } from 'lucide-solid';
+import { Search, Send, FileText, Check, X, Bell, LogOut, Lock, User as UserIcon, Briefcase, ShieldCheck, Camera, Star, CheckCheck, ChevronRight, MessageSquare, MoreHorizontal, Building2, CircleCheck, CircleX, Filter, Mail, Phone, ShoppingCart, Heart, Globe, PoundSterling, Pencil } from 'lucide-solid';
 import { changePasswordSchema, profileUpdateSchema, quotationSchema, ENQUIRY_STATUSES } from '@lits/shared';
 import { navigate, back } from '../lib/router';
 import { ago, gbp, dateShort, ROLE_LABEL, STATUS_LABEL } from '../lib/format';
 import { Confirm, Empty, ErrorBox, Field, Modal, SkeletonList, Spinner, StatusPill, debounced, toast, toastErr } from '../lib/ui';
 import { client, refreshBadges, setUnread, unread, user, isBusinessUser, useApi } from './state';
 import { BellButton, Row, TopBar } from './chrome';
-import { Avatar, ProductImg } from './cards';
+
+/** Read-only preference row (the app has one language and currency today). */
+const Info = (p: { icon: any; title: string; value: string }) => <div class="flex min-h-14 items-center gap-3 border-b border-line py-3 last:border-0"><span class="grid size-10 place-items-center rounded-xl bg-slate-50 text-ink"><p.icon size={20} /></span><span class="flex-1"><span class="block font-semibold">{p.title}</span><span class="block text-sm text-muted">{p.value}</span></span></div>;
+import { Avatar, ProductImg, BizLogo, Stars, Dist } from './cards';
 import { usePaged } from './paged';
 
 const TABS = [['ALL', 'All'], ['NEW', 'New'], ['IN_PROGRESS', 'In Progress'], ['REPLIED', 'Replied'], ['COMPLETED', 'Completed'], ['CLOSED', 'Closed']] as const;
@@ -19,30 +22,54 @@ export function Enquiries() {
   const list = usePaged((p) => `/enquiries?as=${as()}&page=${p}&pageSize=10${status() !== 'ALL' ? `&status=${status()}` : ''}${dq() ? `&q=${encodeURIComponent(dq())}` : ''}`, 10);
   const counts = () => list.extra()?.counts ?? {};
   const biz = () => as() === 'business';
+  const light = () => biz() && isBusinessUser();
+  const tabs = () => (light() ? TABS.filter(([k]) => k !== 'COMPLETED') : TABS.filter(([k]) => k !== 'CLOSED'));
+  const DOT: Record<string, string> = { NEW: 'bg-red-100 text-red-600', IN_PROGRESS: 'bg-blue-100 text-blue-600', REPLIED: 'bg-amber-100 text-amber-600', CLOSED: 'bg-green-100 text-green-700', COMPLETED: 'bg-green-100 text-green-700', ALL: 'bg-brand-500 text-navy-900' };
+  // Buyer card footer: what happens next, in the design's words.
+  const NEXT: Record<string, [any, string, string]> = {
+    NEW: [MessageSquare, 'Enquiry sent', 'Waiting for supplier response'], IN_PROGRESS: [MessageSquare, 'Supplier replied', 'Reviewing quotation'],
+    REPLIED: [FileText, 'Quotation received', 'Check pricing and details'], COMPLETED: [CircleCheck, 'Order placed', 'Enquiry completed successfully'], CLOSED: [CircleX, 'Enquiry closed', 'No further action required'],
+  };
   return (
     <div>
-      <header class={`px-4 pb-3 pt-4 safe-top ${biz() && isBusinessUser() ? 'bg-white' : 'bg-navy-900 text-white'}`}>
-        <div class="flex items-start justify-between"><div><h1 class="text-3xl font-extrabold">{biz() ? 'Enquiries' : 'Enquiry List'}</h1><p class={biz() && isBusinessUser() ? 'text-muted' : 'text-slate-300'}>{biz() ? 'Manage and respond to buyer enquiries' : 'Track and manage your enquiries'}</p></div><BellButton dark={!(biz() && isBusinessUser())} /></div>
+      <header class={`px-4 pb-3 pt-4 safe-top ${light() ? 'bg-[#f7f8fa]' : 'bg-navy-950 text-white'}`}>
+        <div class="flex items-start justify-between gap-3"><div><h1 class="text-[1.9rem] font-extrabold leading-tight">{biz() ? 'Enquiries' : 'Enquiry List'}</h1><p class={light() ? 'text-slate-500' : 'text-slate-200'}>{biz() ? 'Manage and respond to buyer enquiries' : 'Track and manage your enquiries'}</p></div><button class={`grid size-12 shrink-0 place-items-center rounded-full ${light() ? 'bg-white shadow-sm' : 'border border-white/15'}`} onClick={() => document.getElementById('enq-search')?.focus()} aria-label="Search enquiries"><Search size={22} /></button></div>
         <Show when={hasBiz() && !isBusinessUser()}><div class="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-white/10 p-1" role="tablist">{(['buyer', 'business'] as const).map((k) => <button role="tab" aria-selected={as() === k} onClick={() => { setAs(k); setStatus('ALL'); }} class={`rounded-lg py-2 text-sm font-bold ${as() === k ? 'bg-brand-500 text-navy-900' : ''}`}>{k === 'buyer' ? 'Sent' : 'Received'}</button>)}</div></Show>
         <div class="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4" role="tablist">
-          <For each={TABS}>{([k, l]) => <button role="tab" aria-selected={status() === k} onClick={() => setStatus(k)} class={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold ${status() === k ? 'bg-brand-500 text-navy-900' : biz() && isBusinessUser() ? 'text-slate-600' : 'bg-white/10'}`}>{l} <span class="opacity-70">({counts()[k] ?? 0})</span></button>}</For>
+          <For each={tabs()}>{([k, l]) => light()
+            ? <button role="tab" aria-selected={status() === k} onClick={() => setStatus(k)} class={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border-b-[3px] px-3.5 py-2.5 text-[15px] font-medium ${status() === k ? 'border-brand-500 bg-brand-100' : 'border-transparent'}`}>{l}<span class={`grid min-w-6 place-items-center rounded-full px-1.5 text-[13px] font-bold ${status() === k ? 'bg-brand-500 text-navy-900' : DOT[k]}`}>{counts()[k] ?? 0}</span></button>
+            : <button role="tab" aria-selected={status() === k} onClick={() => setStatus(k)} class={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2.5 text-[15px] font-medium ${status() === k ? 'bg-brand-500 font-bold text-navy-900' : 'border border-white/10 bg-white/5'}`}>{l} ({counts()[k] ?? 0})</button>}</For>
         </div>
-        <div class="relative mt-3"><Search size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10 text-ink" type="search" placeholder="Search enquiries, suppliers or products…" aria-label="Search enquiries" value={search()} onInput={(e) => setSearch(e.currentTarget.value)} /></div>
+        <Show when={!light()}><div class="mt-3 flex gap-2"><div class="relative flex-1"><Search size={20} class="absolute left-3.5 top-3.5 text-ink" /><input id="enq-search" class="input pl-11 text-ink" type="search" placeholder="Search enquiries, suppliers or products..." aria-label="Search enquiries" value={search()} onInput={(e) => setSearch(e.currentTarget.value)} /></div><button class="grid size-12 shrink-0 place-items-center rounded-xl border border-white/15" onClick={() => setStatus('ALL')} aria-label="Show all enquiries"><Filter size={21} /></button></div></Show>
+        <Show when={light()}><input id="enq-search" class="input mt-3" type="search" placeholder="Search enquiries, buyers or products..." aria-label="Search enquiries" value={search()} onInput={(e) => setSearch(e.currentTarget.value)} /></Show>
       </header>
-      <div class="space-y-3 p-4">
+      <div class={`space-y-3 p-4 ${light() ? '' : 'relative -mt-2 rounded-t-3xl bg-white'}`}>
         <Show when={!list.error()} fallback={<ErrorBox error={list.error()} retry={list.reload} />}>
           <Show when={list.items().length || !list.loading()} fallback={<SkeletonList />}>
             <Show when={list.items().length} fallback={<Empty title="No enquiries here" text={biz() ? 'New buyer enquiries will appear here.' : 'Find a supplier and send your first enquiry.'} action={!biz() && <button class="btn btn-primary" onClick={() => navigate('/suppliers')}>Browse suppliers</button>} />}>
               <For each={list.items()}>{(e) => (
-                <article class="card p-3">
-                  <button class="flex w-full gap-3 text-left" onClick={() => navigate(`/enquiries/${e.id}`)}>
-                    <ProductImg src={e.product?.imageUrl} alt={e.subject} class="size-20 shrink-0 rounded-xl" />
-                    <div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><h3 class="truncate text-lg font-extrabold">{e.subject}</h3><StatusPill status={e.status} /></div>
-                      <p class="truncate text-sm text-muted">{biz() ? `${e.customer.name}` : e.product?.subtitle ?? ''}</p>
-                      <div class="mt-1 flex items-center justify-between text-sm"><span class="flex items-center gap-2"><Avatar name={biz() ? e.customer.name : e.business.name} size={26} /><b class="truncate">{biz() ? e.customer.name : e.business.name}</b></span><span class="shrink-0 text-xs text-muted">{ago(e.updatedAt)}</span></div></div>
-                  </button>
-                  <div class="mt-2 flex items-center gap-2 rounded-xl bg-slate-50 p-2.5 text-sm"><span class="line-clamp-2 flex-1 text-slate-600">{e.hasQuote && !biz() ? 'Quotation received — check pricing and details' : e.lastMessage}</span><button class={`btn shrink-0 px-3 py-2 ${biz() && (e.status === 'NEW' || e.status === 'IN_PROGRESS') ? 'bg-brand-100' : 'btn-outline'}`} onClick={() => navigate(`/enquiries/${e.id}`)}>{biz() && (e.status === 'NEW' || e.status === 'IN_PROGRESS') ? 'Reply' : 'View'}</button></div>
-                </article>
+                <Show when={biz()} fallback={(() => { const [I, t, sub] = NEXT[e.status] ?? NEXT.NEW!; return (
+                  <article class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+                    <button class="flex w-full gap-3 text-left" onClick={() => navigate(`/enquiries/${e.id}`)}>
+                      <ProductImg src={e.product?.imageUrl} alt={e.subject} contain class="h-[5.5rem] w-[6.5rem] shrink-0 rounded-xl" />
+                      <div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><h3 class="truncate text-lg font-bold">{e.subject}</h3><StatusPill status={e.status} /></div>
+                        <div class="flex items-start justify-between gap-2"><p class="truncate text-slate-500">{e.product?.subtitle ?? ''}</p><span class="shrink-0 text-xs text-slate-500">{ago(e.updatedAt)}</span></div>
+                        <div class="mt-1.5 flex items-center gap-2"><BizLogo name={e.business.name} src={e.business.logoUrl} w={58} h={30} class="border border-slate-100" /><div class="min-w-0"><b class="block truncate text-sm">{e.business.name}</b><span class="flex items-center gap-2 text-xs"><Stars rating={e.business.rating} count={e.business.reviewCount} class="!text-xs" /><Dist km={e.business.distanceKm} /></span></div></div></div>
+                    </button>
+                    <div class="mt-2.5 flex items-center gap-3 rounded-xl bg-slate-50 p-2.5 text-sm"><I size={22} class="shrink-0" /><span class="min-w-0 flex-1"><b class="block font-medium">{t}</b><span class="block truncate text-slate-500">{sub}</span></span><button class="flex shrink-0 items-center gap-1 rounded-lg bg-white px-3 py-2 font-medium shadow-sm" onClick={() => navigate(`/enquiries/${e.id}`)}>View Details <ChevronRight size={16} /></button></div>
+                  </article>); })()}>
+                  <article class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+                    <button class="flex w-full gap-3 text-left" onClick={() => navigate(`/enquiries/${e.id}`)}>
+                      <ProductImg src={e.product?.imageUrl} alt={e.subject} contain class="size-[5.5rem] shrink-0 rounded-xl" />
+                      <div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><h3 class="truncate text-[17px] font-bold">{e.subject}</h3><StatusPill status={e.status} /></div>
+                        <div class="flex items-center justify-between gap-2"><p class="truncate font-medium text-slate-500">{e.customer.name}</p><span class="flex shrink-0 items-center text-xs text-slate-500">{ago(e.updatedAt)}<ChevronRight size={16} class="text-ink" /></span></div>
+                        <p class="flex items-center gap-1.5 truncate text-sm text-slate-500"><Building2 size={15} class="shrink-0" />{e.customer.city ?? 'Buyer'}</p></div>
+                    </button>
+                    <div class="mt-2 flex items-center gap-2"><p class="line-clamp-2 flex-1 rounded-xl bg-slate-50 p-2.5 text-sm text-slate-600">{e.lastMessage}</p>
+                      <button class={`flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2.5 font-semibold ${e.status === 'NEW' || e.status === 'IN_PROGRESS' ? 'bg-brand-100' : 'border border-slate-200 bg-white'}`} onClick={() => navigate(`/enquiries/${e.id}`)}><MessageSquare size={18} />{e.status === 'NEW' || e.status === 'IN_PROGRESS' ? 'Reply' : 'View'}</button>
+                      <button class="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-50" onClick={() => navigate(`/enquiries/${e.id}`)} aria-label="More options"><MoreHorizontal size={20} /></button></div>
+                  </article>
+                </Show>
               )}</For>
               <Show when={list.hasMore()}><button class="btn btn-outline w-full" onClick={list.more} disabled={list.loading()}>{list.loading() ? <Spinner /> : 'Load more'}</button></Show>
             </Show>
@@ -179,18 +206,25 @@ export function Profile() {
   }
   const logout = async () => { await client.logout(); setUnread(0); navigate('/login', true); };
   return (
-    <div><TopBar title="My Profile" subtitle="Manage your account and preferences" right={<button class="btn btn-outline px-3 py-2" onClick={openEdit}>Edit</button>} />
+    <div class="bg-[#f7f8fa]"><header class="flex items-start justify-between gap-3 px-4 pb-3 pt-5 safe-top"><div><h1 class="text-[1.9rem] font-extrabold leading-tight">My Profile</h1><p class="text-slate-500">Manage your account, business and preferences</p></div><button class="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-medium shadow-sm" onClick={openEdit}><Pencil size={18} />Edit</button></header>
       <Show when={me.error}><ErrorBox error={me.error} retry={refetch} /></Show>
       <Show when={me()} fallback={<Show when={!me.error}><SkeletonList n={2} /></Show>}>
-        <div class="space-y-4 px-4 pb-4">
-          <section class="card p-4"><div class="flex gap-4"><Avatar name={me().user.name} src={me().user.avatarUrl} size={80} /><div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><h2 class="truncate text-2xl font-extrabold">{me().user.name}</h2><StatusPill status={me().user.status} /></div><span class="pill bg-brand-100">{ROLE_LABEL[me().user.role]}</span><p class="mt-1 truncate text-sm text-slate-600">{me().user.email}</p><p class="text-sm text-slate-600">{me().user.phone ?? 'No phone added'}</p><p class="text-xs text-muted">Member since {dateShort(me().createdAt)}</p></div></div>
-            <div class="mt-4 grid grid-cols-4 gap-1 border-t border-line pt-4 text-center">{[['Enquiries', me().stats.enquiries], ['Quotes', me().stats.quotes], ['Orders', me().stats.orders], ['Saved', me().stats.saved]].map(([l, v]) => <div><b class="block text-xl">{v}</b><span class="text-xs text-muted">{l}</span></div>)}</div></section>
-          <section class="card px-4"><h3 class="pt-4 text-lg font-extrabold">Account</h3>
-            <Row icon={UserIcon} title="Personal Information" sub="Update your name, phone and city" onClick={openEdit} />
-            <Show when={me().user.businessId}><Row icon={Briefcase} title="Business Information" sub="Manage your company profile" to="/business-profile" /></Show>
-            <Row icon={Bell} title="Notifications" sub={unread() ? `${unread()} unread` : 'View your notifications'} to="/notifications" /></section>
-          <section class="card px-4"><h3 class="pt-4 text-lg font-extrabold">Security</h3><Row icon={Lock} title="Change Password" sub="Update your password regularly" onClick={() => { setPf({ currentPassword: '', newPassword: '' }); setErr({}); setPw(true); }} /></section>
-          <button class="btn btn-danger w-full py-3.5" onClick={() => setOut(true)}><LogOut size={18} />Log Out</button>
+        <div class="space-y-3 px-4 pb-4">
+          <section class="rounded-2xl bg-white p-4 shadow-sm"><div class="flex gap-4"><div class="relative shrink-0 self-start"><Avatar name={me().user.name} src={me().user.avatarUrl} size={84} /><span class="absolute -bottom-0.5 -right-1 grid size-8 place-items-center rounded-full border-2 border-white bg-brand-500 text-navy-900" aria-hidden="true"><Camera size={15} /></span></div>
+            <div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><h2 class="truncate text-[1.35rem] font-bold">{me().user.name}</h2><span class={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${me().user.status === 'ACTIVE' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600'}`}><span class="size-2 rounded-full bg-current" />{me().user.status === 'ACTIVE' ? 'Active' : STATUS_LABEL[me().user.status] ?? me().user.status}</span></div>
+              <span class="mt-1 inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1 text-sm"><UserIcon size={14} />{me().user.role === 'CUSTOMER' ? 'Buyer' : ROLE_LABEL[me().user.role]}</span>
+              <p class="mt-2 flex items-center gap-2 truncate text-sm text-slate-600"><Mail size={16} class="shrink-0" />{me().user.email}</p><p class="mt-1 flex items-center gap-2 text-sm text-slate-600"><Phone size={16} class="shrink-0" />{me().user.phone ?? 'No phone added'}</p><p class="mt-1 text-xs text-slate-400">Member since {new Date(me().createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</p></div></div>
+            <div class="mt-4 grid grid-cols-4 divide-x divide-slate-100">{([['Enquiries', me().stats.enquiries, MessageSquare, 'bg-brand-100 text-brand-600'], ['Quotes', me().stats.quotes, FileText, 'bg-blue-50 text-blue-600'], ['Orders', me().stats.orders, ShoppingCart, 'bg-green-50 text-green-600'], ['Saved', me().stats.saved, Heart, 'bg-red-50 text-red-500']] as const).map(([l, v, I, c]) => <button class="flex items-center justify-center gap-1.5 px-0.5" onClick={() => navigate(l === 'Saved' ? (isBusinessUser() ? '/profile' : '/saved') : l === 'Orders' ? '/orders' : '/enquiries')}><span class={`grid size-9 shrink-0 place-items-center rounded-full ${c}`}><I size={18} /></span><span class="text-left leading-tight"><b class="block text-lg">{v}</b><span class="text-[11px] text-slate-500">{l}</span></span></button>)}</div></section>
+          <section class="rounded-2xl bg-white px-4 shadow-sm"><h3 class="pt-4 text-lg font-bold">Account</h3>
+            <Row icon={UserIcon} title="Personal Information" sub="Update your name, email and phone number" onClick={openEdit} />
+            <Show when={me().user.businessId}><Row icon={Briefcase} title="Business Information" sub="Manage your company details" to="/business-profile" /></Show>
+            <Row icon={ShoppingCart} title="Orders" sub="Track orders from accepted quotations" to="/orders" /></section>
+          <section class="rounded-2xl bg-white px-4 shadow-sm"><h3 class="pt-4 text-lg font-bold">Preferences</h3>
+            <Row icon={Bell} title="Notifications" sub={unread() ? `${unread()} unread` : 'Manage your notification settings'} to="/notifications" />
+            <Info icon={Globe} title="Language" value="English (UK)" />
+            <Info icon={PoundSterling} title="Currency" value="GBP (£)" /></section>
+          <section class="rounded-2xl bg-white px-4 shadow-sm"><h3 class="pt-4 text-lg font-bold">Security</h3><Row icon={Lock} title="Change Password" sub="Update your password regularly" onClick={() => { setPf({ currentPassword: '', newPassword: '' }); setErr({}); setPw(true); }} /></section>
+          <button class="flex w-full items-center justify-center gap-2 rounded-xl bg-red-50 py-3.5 text-lg font-medium text-red-500" onClick={() => setOut(true)}><LogOut size={20} />Log Out</button>
         </div>
       </Show>
       <Modal open={edit()} onClose={() => setEdit(false)} title="Personal information"><form class="space-y-4" onSubmit={save} novalidate><Field label="Full name" error={err().name}><input class="input" value={f().name} onInput={(e) => setF({ ...f(), name: e.currentTarget.value })} /></Field><Field label="Phone" error={err().phone}><input class="input" type="tel" value={f().phone} onInput={(e) => setF({ ...f(), phone: e.currentTarget.value })} /></Field><Field label="City"><input class="input" value={f().city} onInput={(e) => setF({ ...f(), city: e.currentTarget.value })} /></Field><button class="btn btn-primary w-full" disabled={busy()}>{busy() ? <Spinner /> : 'Save changes'}</button></form></Modal>

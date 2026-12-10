@@ -24,12 +24,15 @@ export function useMyLocation(): Promise<boolean> {
 
 /* Unread notification count + saved ids, refreshed on demand. */
 export const [unread, setUnread] = createSignal(0);
+/** Enquiries needing attention: new ones for a business, supplier replies for a buyer (badge on the Enquiries tab). */
+export const [enqBadge, setEnqBadge] = createSignal(0);
 export const [savedIds, setSavedIds] = createSignal<{ businessIds: string[]; productIds: string[] }>({ businessIds: [], productIds: [] });
 export async function refreshBadges() {
   if (!client.user) return;
   try {
-    const [n, s] = await Promise.all([client.get('/notifications?pageSize=1'), client.get('/me/saved/ids')]);
-    setUnread(n.unreadCount); setSavedIds(s);
+    const biz = isBusinessUser();
+    const [n, s, e] = await Promise.all([client.get('/notifications?pageSize=1'), client.get('/me/saved/ids'), client.get(`/enquiries?as=${biz ? 'business' : 'buyer'}&pageSize=1`).catch(() => null)]);
+    setUnread(n.unreadCount); setSavedIds(s); setEnqBadge(e?.counts?.[biz ? 'NEW' : 'REPLIED'] ?? 0);
   } catch { /* non-critical */ }
 }
 

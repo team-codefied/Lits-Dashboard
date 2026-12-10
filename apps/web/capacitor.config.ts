@@ -9,6 +9,8 @@ const config: CapacitorConfig = {
     // For a debug build against a local API over plain http, set cleartext: true.
     cleartext: process.env.CAP_CLEARTEXT === '1',
   },
+  // A debug build that calls a plain-http local API must allow mixed content, or the https://localhost WebView blocks every request.
+  android: { allowMixedContent: process.env.CAP_CLEARTEXT === '1' },
   ios: { contentInset: 'always' },
 };
 export default config;

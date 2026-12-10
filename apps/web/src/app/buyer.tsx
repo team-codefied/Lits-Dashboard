@@ -1,30 +1,35 @@
 import { createSignal, For, Show, createResource, Suspense, batch } from 'solid-js';
-import { Search, SlidersHorizontal, MapPin, ChevronDown, ArrowRight, List, LayoutGrid, Share2, Phone, Navigation, Globe, MessageSquare, Plus, Minus, Clock, Truck, Wrench, Locate, ShieldCheck, Store, Package, Heart } from 'lucide-solid';
+import { Search, SlidersHorizontal, MapPin, ChevronDown, ArrowRight, List, LayoutGrid, Share2, Phone, Navigation, Globe, MessageSquare, Plus, Minus, Clock, Truck, Wrench, Locate, ShieldCheck, Store, Package, Heart, ChevronRight, BadgeCheck, Box, Palette, Settings, Tag, FileText, ShoppingCart, Bell } from 'lucide-solid';
 import { navigate, query, back } from '../lib/router';
 import { gbp } from '../lib/format';
 import { Empty, ErrorBox, Modal, SkeletonList, Spinner, debounced, toast, toastErr, Field } from '../lib/ui';
 import { client, origin, originQS, setOrigin, useApi, useMyLocation, user, savedIds } from './state';
 import { BellButton, TopBar } from './chrome';
-import { CAT_ICON, HeartBtn, OpenPill, ProductCard, ProductImg, Stars, SupplierCard, Avatar } from './cards';
+import { CAT_ICON, HeartBtn, OpenPill, ProductCard, ProductImg, Stars, SupplierCard, SupplierRow, Avatar, BizLogo, CatTile, MiniProduct, Dist, catPhoto } from './cards';
+import Logo from '../components/Logo';
 import { usePaged } from './paged';
 import { EnquiryModal } from './enquire';
 import SupplierMap from './map';
 
 const ArrowLeftIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>;
 
+const locate = async () => { const ok = await useMyLocation(); toast(ok ? 'Using your location' : 'Location unavailable — showing London', ok ? 'ok' : 'err'); };
+
 const Hero = () => {
   const [q, setQ] = createSignal('');
   return (
-    <div class="bg-navy-900 px-4 pb-6 pt-5 text-white safe-top" style="background-image:radial-gradient(60% 70% at 90% 20%,#fdb91340,transparent 70%)">
-      <div class="flex items-center justify-between">
-        <button class="flex items-center gap-2 text-left" onClick={() => navigate('/suppliers')} aria-label="Change location"><MapPin class="fill-brand-500 text-brand-500" size={20} /><span class="font-semibold">{origin().label}</span><ChevronDown size={16} /></button>
+    <div class="relative overflow-hidden bg-navy-950 px-4 pb-10 pt-4 text-white safe-top">
+      <img src="/img/app/home-hero.webp" alt="" class="hero-photo pointer-events-none absolute bottom-14 right-0 h-[62%] w-[58%] object-cover object-left-top" />
+      <div class="relative flex items-center justify-between gap-2">
+        <Logo dark size={30} />
+        <button class="flex min-w-0 items-center gap-1.5 text-left" onClick={locate} aria-label="Use my location"><MapPin class="shrink-0 fill-brand-500 text-navy-950" size={22} /><span class="truncate font-semibold">{origin().label}</span><ChevronDown size={16} class="shrink-0" /></button>
         <BellButton dark />
       </div>
-      <h1 class="mt-5 text-3xl font-extrabold leading-tight">Everything you need, from <span class="text-brand-500">local suppliers.</span></h1>
-      <p class="mt-2 text-slate-200">Find. Compare. Connect.</p>
-      <form class="mt-4 flex items-center gap-2 rounded-2xl bg-white p-1.5 text-ink" onSubmit={(e) => { e.preventDefault(); navigate(`/products${q() ? `?q=${encodeURIComponent(q())}` : ''}`); }} role="search">
-        <Search size={20} class="ml-3 shrink-0 text-slate-500" /><input class="min-h-11 flex-1 bg-transparent text-sm outline-none" placeholder="Search products, suppliers or brands…" aria-label="Search" value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
-        <button type="button" class="grid size-11 place-items-center rounded-xl text-ink" onClick={() => navigate('/products?filters=1')} aria-label="Filters"><SlidersHorizontal size={20} /></button>
+      <h1 class="relative mt-5 max-w-[13.5rem] text-[2rem] font-extrabold leading-[1.1]">Everything you need, from <span class="text-brand-500">local suppliers</span>.</h1>
+      <p class="relative mt-2 text-slate-200">Find. Compare. Connect.</p>
+      <form class="relative mt-5 flex items-center gap-2 rounded-2xl bg-white p-1.5 text-ink shadow-lg" onSubmit={(e) => { e.preventDefault(); navigate(`/products${q() ? `?q=${encodeURIComponent(q())}` : ''}`); }} role="search">
+        <Search size={21} class="ml-3 shrink-0 text-ink" /><input class="min-h-11 flex-1 bg-transparent text-[15px] outline-none" placeholder="Search products, suppliers or brands..." aria-label="Search" value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
+        <button type="button" class="grid size-11 place-items-center rounded-xl text-ink" onClick={() => navigate('/products?filters=1')} aria-label="Filters"><SlidersHorizontal size={21} /></button>
       </form>
     </div>
   );
@@ -32,24 +37,27 @@ const Hero = () => {
 
 export function Home() {
   const [cats] = useApi<{ items: any[] }>(() => '/categories');
-  const near = usePaged((p) => `/businesses?pageSize=6&page=${p}&${originQS()}`, 6);
+  const near = usePaged((p) => `/businesses?type=SUPPLIER&pageSize=6&page=${p}&${originQS()}`, 6);
   const feat = usePaged((p) => `/products?featured=true&pageSize=8&page=${p}&${originQS()}`, 8);
   return (
     <div>
       <Hero />
-      <div class="-mt-3 rounded-t-3xl bg-white px-4 pt-4">
-        <div class="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
-          <For each={cats()?.items.slice(0, 5)}>{(c) => { const I = CAT_ICON[c.icon] ?? Package; return <button onClick={() => navigate(`/products?category=${c.slug}`)} class="flex w-20 shrink-0 flex-col items-center gap-1.5 text-center text-xs font-medium"><span class="grid size-16 place-items-center rounded-2xl bg-slate-100"><I size={28} class="text-slate-600" /></span>{c.name}</button>; }}</For>
-          <button onClick={() => navigate('/products')} class="flex w-20 shrink-0 flex-col items-center gap-1.5 text-xs font-medium"><span class="grid size-16 place-items-center rounded-2xl bg-slate-100"><LayoutGrid size={26} /></span>View All</button>
+      <div class="relative -mt-5 rounded-t-3xl bg-white px-4 pt-4">
+        <div class="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
+          <For each={cats()?.items.slice(0, 5)}>{(c) => <CatTile name={c.name} slug={c.slug} icon={c.icon} label={c.name.replace(' & ', ' & ')} onClick={() => navigate(`/products?category=${c.slug}`)} />}</For>
+          <button onClick={() => navigate('/products')} class="flex w-[4.1rem] shrink-0 flex-col items-center gap-1.5 text-[13px] font-medium"><span class="grid h-[3.9rem] w-full place-items-center rounded-2xl bg-slate-100/80"><LayoutGrid size={28} class="fill-navy-900 text-navy-900" /></span>View All</button>
         </div>
-        <section class="mt-5 overflow-hidden rounded-2xl bg-navy-900 p-5 text-white"><h2 class="max-w-[14rem] text-xl font-extrabold">Find trusted electrical suppliers near you</h2><p class="mt-1 max-w-[14rem] text-sm text-slate-300">Compare products, check availability and get in touch directly.</p><button class="btn btn-primary mt-4" onClick={() => navigate('/suppliers')}>Browse Suppliers <ArrowRight size={16} /></button></section>
-        <div class="mb-3 mt-6 flex items-center justify-between"><h2 class="text-xl font-extrabold">Nearby Suppliers</h2><a href="#/suppliers" class="flex items-center text-sm font-semibold">View All <ArrowRight size={14} /></a></div>
+        <section class="relative mt-5 overflow-hidden rounded-2xl bg-navy-950 text-white">
+          <img src="/img/app/promo.webp" alt="" class="absolute inset-y-0 right-0 h-full w-[50%] object-cover" style="-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%);mask-image:linear-gradient(90deg,transparent 0,#000 30%)" />
+          <div class="relative max-w-[60%] p-4"><h2 class="text-xl font-extrabold leading-tight">Find trusted electrical suppliers near you</h2><p class="mt-1.5 text-[13px] leading-snug text-slate-200">Compare products, check availability and get in touch directly.</p><button class="btn btn-primary mt-3 px-4" onClick={() => navigate('/suppliers')}>Browse Suppliers <ArrowRight size={18} /></button></div>
+        </section>
+        <div class="mb-3 mt-6 flex items-center justify-between"><h2 class="text-[1.4rem] font-extrabold">Nearby Suppliers</h2><a href="#/suppliers" class="flex items-center gap-1 font-medium">View All <ChevronRight size={18} /></a></div>
         <Show when={!near.loading() || near.items().length} fallback={<SkeletonList n={1} h="h-72" />}>
           <Show when={!near.error()} fallback={<ErrorBox error={near.error()} retry={near.reload} />}><div class="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2"><For each={near.items()}>{(b) => <SupplierCard b={b} compact />}</For></div></Show>
         </Show>
-        <div class="mb-3 mt-6 flex items-center justify-between"><h2 class="text-xl font-extrabold">Featured Products</h2><a href="#/products" class="flex items-center text-sm font-semibold">View All <ArrowRight size={14} /></a></div>
-        <Show when={!feat.loading() || feat.items().length} fallback={<SkeletonList n={1} h="h-56" />}>
-          <div class="grid grid-cols-2 gap-3 pb-4"><For each={feat.items().slice(0, 4)}>{(p) => <ProductCard p={p} />}</For></div>
+        <div class="mb-3 mt-6 flex items-center justify-between"><h2 class="text-[1.4rem] font-extrabold">Featured Products</h2><a href="#/products" class="flex items-center gap-1 font-medium">View All <ChevronRight size={18} /></a></div>
+        <Show when={!feat.loading() || feat.items().length} fallback={<SkeletonList n={1} h="h-40" />}>
+          <div class="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-4"><For each={feat.items()}>{(p) => <MiniProduct p={p} />}</For></div>
         </Show>
       </div>
     </div>
@@ -76,18 +84,20 @@ export function Products() {
   const reset = () => batch(() => { setBrand(''); setMinP(''); setMaxP(''); setInStock(false); setSort('newest'); });
   return (
     <div>
-      <div class="px-4 pb-1 pt-4 safe-top"><div class="flex items-center justify-between"><img src="/favicon.svg" alt="" class="size-9" /><BellButton /></div>
-        <div class="mt-3 flex items-start justify-between gap-3"><div><h1 class="text-3xl font-extrabold">Browse Products</h1><p class="text-muted">Find the right products from trusted suppliers</p></div><button class="btn btn-outline shrink-0 px-3 py-2" onClick={() => navigate('/suppliers?view=map')}><MapPin size={16} /> Map View</button></div>
-        <div class="relative mt-4"><Search size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10" type="search" placeholder="Search products, suppliers or brands…" aria-label="Search products" value={search()} onInput={(e) => setSearch(e.currentTarget.value)} /></div>
+      <div class="bg-[#f7f8fa] px-4 pb-1 pt-4 safe-top"><div class="flex items-center justify-between"><Logo size={30} /><div class="flex items-center gap-2"><button class="relative grid size-11 place-items-center rounded-full text-ink" onClick={() => navigate('/enquiries')} aria-label="My enquiries"><ShoppingCart size={24} /></button><BellButton plain /></div></div>
+        <div class="mt-3 flex items-start justify-between gap-3"><div><h1 class="text-[1.85rem] font-extrabold leading-tight">Browse Products</h1><p class="text-slate-500">Find the right products from trusted suppliers</p></div><button class="btn btn-outline shrink-0 bg-white px-3 py-2" onClick={() => navigate('/suppliers?view=map')}><MapPin size={18} /> Map View</button></div>
+        <div class="relative mt-4"><Search size={20} class="absolute left-3.5 top-3.5 text-ink" /><input class="input bg-white pl-11" type="search" placeholder="Search products, suppliers or brands..." aria-label="Search products" value={search()} onInput={(e) => setSearch(e.currentTarget.value)} /></div>
         <div class="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
-          <button onClick={() => setCat('')} aria-pressed={!cat()} class={`flex w-20 shrink-0 flex-col items-center gap-1 rounded-2xl border p-2.5 text-xs font-medium ${!cat() ? 'border-brand-200 bg-brand-100' : 'border-line'}`}><LayoutGrid size={22} />All</button>
-          <For each={cats()?.items}>{(c) => { const I = CAT_ICON[c.icon] ?? Package; return <button onClick={() => setCat(cat() === c.slug ? '' : c.slug)} aria-pressed={cat() === c.slug} class={`flex w-20 shrink-0 flex-col items-center gap-1 rounded-2xl border p-2.5 text-center text-xs font-medium ${cat() === c.slug ? 'border-brand-200 bg-brand-100' : 'border-line'}`}><I size={22} /><span class="line-clamp-1">{c.name.split(' ')[0]}</span></button>; }}</For>
+          <button onClick={() => setCat('')} aria-pressed={!cat()} class={`flex w-[4.3rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5 text-xs font-medium ${!cat() ? 'border-brand-200 bg-brand-100' : 'border-slate-200 bg-white'}`}><LayoutGrid size={24} />All</button>
+          <For each={cats()?.items}>{(c) => { const I = CAT_ICON[c.icon] ?? Package; return <button onClick={() => setCat(cat() === c.slug ? '' : c.slug)} aria-pressed={cat() === c.slug} class={`flex w-[4.3rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl border px-1 py-2.5 text-center text-xs font-medium ${cat() === c.slug ? 'border-brand-200 bg-brand-100' : 'border-slate-200 bg-white'}`}><I size={24} stroke-width={1.6} /><span class="line-clamp-1">{c.name.split(' ')[0]}</span></button>; }}</For>
         </div>
-        <div class="mt-2 flex items-center gap-2">
-          <button class="btn btn-outline px-3 py-2" onClick={() => setFOpen(true)}><SlidersHorizontal size={16} /> Filters{activeFilters() ? ` (${activeFilters()})` : ''}</button>
-          <label class="relative flex-1"><span class="sr-only">Sort by</span><select class="input appearance-none py-2 pr-8" value={sort()} onChange={(e) => setSort(e.currentTarget.value)}><option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="nearest">Nearest</option></select></label>
+        <div class="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 text-sm font-medium">
+          <button class="flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5" onClick={locate}><MapPin size={18} />{origin().label === 'London, UK' ? 'Location' : origin().label}<ChevronDown size={16} /></button>
+          <label class="relative flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-2"><Tag size={18} /><select class="appearance-none bg-transparent pr-5 outline-none" aria-label="Brand" value={brand()} onChange={(e) => setBrand(e.currentTarget.value)}><option value="">Brand</option><For each={brands()?.items}>{(b) => <option>{b}</option>}</For></select><ChevronDown size={16} class="pointer-events-none absolute right-2" /></label>
+          <button class={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2.5 ${minP() || maxP() || inStock() ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white'}`} onClick={() => setFOpen(true)}><Tag size={18} />Price Range<ChevronDown size={16} /></button>
+          <label class="relative flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" /></svg><select class="appearance-none bg-transparent pr-5 outline-none" aria-label="Sort by" value={sort()} onChange={(e) => setSort(e.currentTarget.value)}><option value="newest">Sort by</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="nearest">Nearest</option></select><ChevronDown size={16} class="pointer-events-none absolute right-2" /></label>
         </div>
-        <div class="mt-3 flex items-center justify-between"><p class="text-sm text-muted" aria-live="polite">{list.loading() && !list.items().length ? 'Searching…' : `${list.total()} product${list.total() === 1 ? '' : 's'} found`}</p>
+        <div class="mt-3 flex items-center justify-between"><p class="text-sm text-slate-500" aria-live="polite">{list.loading() && !list.items().length ? 'Searching…' : `${list.total()} product${list.total() === 1 ? '' : 's'} found`}</p>
           <div class="flex gap-1"><button class={`grid size-10 place-items-center rounded-lg ${grid() ? 'bg-brand-100' : ''}`} onClick={() => setGrid(true)} aria-label="Grid view" aria-pressed={grid()}><LayoutGrid size={18} /></button><button class={`grid size-10 place-items-center rounded-lg ${!grid() ? 'bg-brand-100' : ''}`} onClick={() => setGrid(false)} aria-label="List view" aria-pressed={!grid()}><List size={18} /></button></div></div>
       </div>
       <div class="px-4 pb-4">
@@ -101,7 +111,7 @@ export function Products() {
           </Show>
         </Show>
       </div>
-      <Modal open={fOpen()} onClose={() => setFOpen(false)} title="Filters" sheet>
+      <Modal open={fOpen()} onClose={() => setFOpen(false)} title="Price & stock" sheet>
         <div class="space-y-4">
           <Field label="Brand"><select class="input" value={brand()} onChange={(e) => setBrand(e.currentTarget.value)}><option value="">All brands</option><For each={brands()?.items}>{(b) => <option>{b}</option>}</For></select></Field>
           <div class="grid grid-cols-2 gap-3"><Field label="Min price (£)"><input class="input" type="number" min="0" inputmode="decimal" value={minP()} onInput={(e) => setMinP(e.currentTarget.value)} /></Field><Field label="Max price (£)"><input class="input" type="number" min="0" inputmode="decimal" value={maxP()} onInput={(e) => setMaxP(e.currentTarget.value)} /></Field></div>
@@ -115,32 +125,45 @@ export function Products() {
 
 export function ProductDetail(p: { id: string }) {
   const [data, { refetch }] = createResource(() => p.id, (id) => client.get(`/products/${id}?${originQS()}`));
-  const [qty, setQty] = createSignal(1); const [tab, setTab] = createSignal('Overview'); const [enq, setEnq] = createSignal(false); const [more, setMore] = createSignal(false);
+  const [qty, setQty] = createSignal(1); const [tab, setTab] = createSignal('Overview'); const [enq, setEnq] = createSignal(false); const [more, setMore] = createSignal(false); const [img, setImg] = createSignal(0);
   const share = async (name: string) => { const url = location.href; try { if (navigator.share) await navigator.share({ title: name, url }); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch { /* cancelled */ } };
+  // The four headline facts shown as tiles (design: Length, Colour, Type, Brand); falls back to whatever specs exist.
+  const SPEC_ICON: Record<string, any> = { Length: Box, Colour: Palette, Type: Settings, Brand: Tag };
+  const tiles = (d: any) => {
+    const specs = d.specs as Record<string, string>;
+    const pick = ['Length', 'Colour', 'Type'].filter((k) => specs[k]).map((k) => [k, specs[k]!] as const);
+    const rest = Object.entries(specs).filter(([k]) => !pick.some(([pk]) => pk === k));
+    return [...pick, ...rest, ...(d.brand ? [['Brand', d.brand] as const] : [])].slice(0, 4);
+  };
   return (
     <Suspense fallback={<SkeletonList n={3} h="h-48" />}>
       <Show when={!data.error} fallback={<><TopBar title="Product" backTo="/products" /><ErrorBox error={data.error} retry={refetch} /></>}>
         <Show when={data()}>{(d) => (
-          <div class="pb-6">
-            <div class="relative bg-gradient-to-b from-slate-100 to-white px-4 pt-4 safe-top">
-              <div class="flex items-center justify-between"><button class="grid size-11 place-items-center rounded-full bg-white shadow" onClick={() => back('/products')} aria-label="Back"><ArrowLeftIcon /></button><div class="flex gap-2"><HeartBtn kind="productId" id={d().id} /><button class="grid size-10 place-items-center rounded-full bg-white/90 shadow-sm" onClick={() => share(d().name)} aria-label="Share"><Share2 size={19} /></button></div></div>
-              <ProductImg src={d().imageUrls[0]} alt={d().name} class="mx-auto mt-2 aspect-[4/3] w-full max-w-sm rounded-2xl" />
+          <div class="bg-[#f7f8fa] pb-6">
+            <div class="relative px-4 pt-4 safe-top">
+              <div class="relative z-10 flex items-center justify-between"><button class="grid size-12 place-items-center rounded-full bg-white shadow" onClick={() => back('/products')} aria-label="Back"><ArrowLeftIcon /></button><div class="flex gap-2"><span class="rounded-full bg-white shadow"><HeartBtn kind="productId" id={d().id} plain /></span><button class="grid size-10 place-items-center rounded-full bg-white shadow" onClick={() => share(d().name)} aria-label="Share"><Share2 size={19} /></button></div></div>
+              <div class="-mt-4 flex gap-3">
+                <Show when={d().imageUrls.length > 1}><div class="mt-12 flex w-[4.5rem] shrink-0 flex-col gap-2">{d().imageUrls.map((u: string, i: number) => <button onClick={() => setImg(i)} class={`overflow-hidden rounded-xl border-2 bg-white ${img() === i ? 'border-brand-500' : 'border-transparent'}`} aria-label={`Image ${i + 1}`} aria-pressed={img() === i}><img src={u} alt="" class="h-14 w-full object-cover" /></button>)}</div></Show>
+                <ProductImg src={d().imageUrls[img()] ?? d().imageUrls[0]} alt={d().name} contain class="mt-4 aspect-[4/3] min-w-0 flex-1 !bg-transparent" />
+              </div>
             </div>
             <div class="px-4">
-              <h1 class="mt-3 text-3xl font-extrabold">{d().name}</h1><p class="text-lg text-muted">{d().subtitle}</p>
-              <div class="mt-2 flex items-center justify-between"><Stars rating={d().business.rating} count={d().business.reviewCount} /><span class={`pill ${d().inStock ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>● {d().inStock ? 'In Stock' : 'Out of stock'}</span></div>
-              <p class="mt-2"><b class="text-3xl">{gbp(d().price)}</b> <span class="text-muted">(ex. VAT) per {d().unit}</span></p>
+              <h1 class="mt-2 text-[1.9rem] font-extrabold leading-tight">{d().name}</h1><p class="text-lg text-slate-500">{d().subtitle}</p>
+              <div class="mt-1.5 flex items-center justify-between"><Stars rating={d().business.rating} count={d().business.reviewCount} class="text-base" /><span class={`rounded-full px-3 py-1 text-sm font-semibold ${d().inStock ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>● {d().inStock ? 'In Stock' : 'Out of stock'}</span></div>
+              <p class="mt-2"><b class="text-[2rem]">{gbp(d().price)}</b> <span class="text-slate-500">(ex. VAT)</span></p>
               <div class="mt-3 grid grid-cols-[auto_1fr] gap-3">
-                <div class="flex items-center rounded-xl border border-line"><button class="grid size-12 place-items-center" onClick={() => setQty(Math.max(1, qty() - 1))} aria-label="Decrease quantity"><Minus size={18} /></button><input class="w-12 bg-transparent text-center font-bold outline-none" inputmode="numeric" aria-label="Quantity" value={qty()} onInput={(e) => setQty(Math.max(1, Math.min(100000, Number(e.currentTarget.value.replace(/\D/g, '')) || 1)))} /><button class="grid size-12 place-items-center" onClick={() => setQty(qty() + 1)} aria-label="Increase quantity"><Plus size={18} /></button></div>
-                <button class="btn btn-primary text-base" onClick={() => setEnq(true)}><MessageSquare size={18} /> Add to Enquiry</button>
+                <div class="flex items-center rounded-xl border border-slate-200 bg-white"><button class="grid size-12 place-items-center" onClick={() => setQty(Math.max(1, qty() - 1))} aria-label="Decrease quantity"><Minus size={20} /></button><input class="h-12 w-12 border-x border-slate-200 bg-transparent text-center text-lg font-bold outline-none" inputmode="numeric" aria-label="Quantity" value={qty()} onInput={(e) => setQty(Math.max(1, Math.min(100000, Number(e.currentTarget.value.replace(/\D/g, '')) || 1)))} /><button class="grid size-12 place-items-center" onClick={() => setQty(qty() + 1)} aria-label="Increase quantity"><Plus size={20} /></button></div>
+                <button class="btn btn-primary text-base" onClick={() => setEnq(true)}><ShoppingCart size={21} /> Add to Enquiry</button>
               </div>
-              <button class="card mt-4 flex w-full items-center gap-3 p-3 text-left" onClick={() => navigate(`/suppliers/${d().business.id}`)}>
-                <Avatar name={d().business.name} size={56} /><div class="min-w-0 flex-1"><p class="flex items-center gap-1 font-extrabold">{d().business.name}{d().business.verified && <ShieldCheck size={16} class="text-brand-500" />}</p><p class="text-sm"><Stars rating={d().business.rating} count={d().business.reviewCount} /> · <OpenPill open={d().business.open} /></p><p class="text-sm text-muted">{d().business.distanceKm != null && `${d().business.distanceKm} km · `}{d().business.city}</p></div><ArrowRight size={18} />
+              <button class="mt-4 flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 text-left" onClick={() => navigate(`/suppliers/${d().business.id}`)}>
+                <Show when={d().business.coverUrl} fallback={<BizLogo name={d().business.name} src={d().business.logoUrl} w={84} h={60} class="border border-slate-100" />}><img src={d().business.coverUrl} alt="" class="h-16 w-24 shrink-0 rounded-lg object-cover" /></Show>
+                <div class="min-w-0 flex-1"><p class="flex items-center gap-2 font-bold">{d().business.name}<Show when={d().business.coverUrl && d().business.logoUrl}><BizLogo name={d().business.name} src={d().business.logoUrl} w={52} h={20} /></Show>{d().business.verified && <BadgeCheck size={18} class="fill-brand-500 text-white" />}</p><p class="flex flex-wrap items-center gap-x-1.5 text-sm"><Stars rating={d().business.rating} count={d().business.reviewCount} /> <OpenPill open={d().business.open} /></p><p class="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} />{d().business.distanceKm != null && `${d().business.distanceKm} km · `}{d().business.city}</p></div><ChevronRight size={20} />
               </button>
-              <div class="mt-4 grid grid-cols-4 gap-2 text-center text-xs">{Object.entries(d().specs as Record<string, string>).slice(0, 4).map(([k, v]) => <div class="rounded-xl bg-slate-50 p-2"><b class="block truncate text-sm">{v}</b><span class="text-muted">{k}</span></div>)}</div>
-              <div class="mt-4 flex border-b border-line" role="tablist">{['Overview', 'Specifications', 'Related Products'].map((t) => <button role="tab" aria-selected={tab() === t} class={`flex-1 border-b-2 py-3 text-sm font-semibold ${tab() === t ? 'border-brand-500' : 'border-transparent text-muted'}`} onClick={() => setTab(t)}>{t}</button>)}</div>
-              <Show when={tab() === 'Overview'}><h2 class="mt-4 text-lg font-extrabold">Product Description</h2><p class={`mt-1 text-slate-600 ${more() ? '' : 'line-clamp-4'}`}>{d().description || 'No description provided.'}</p><Show when={(d().description?.length ?? 0) > 180}><button class="mt-1 font-semibold text-brand-600" onClick={() => setMore(!more())}>{more() ? 'Show less' : 'Read More'}</button></Show></Show>
-              <Show when={tab() !== 'Related Products'}><h2 class="mt-5 text-lg font-extrabold">Specifications</h2><dl class="mt-1">{[['SKU', d().sku], ['Brand', d().brand], ['Category', d().category], ...Object.entries(d().specs as Record<string, string>)].filter(([, v]) => v).map(([k, v]) => <div class="flex justify-between border-b border-line py-2.5"><dt class="text-muted">{k}</dt><dd class="font-medium">{v}</dd></div>)}</dl></Show>
+              <div class="mt-3 grid grid-cols-4 gap-2 text-center">{tiles(d()).map(([k, v]) => { const I = SPEC_ICON[k] ?? Box; return <div class="rounded-xl bg-white p-2.5 shadow-sm"><I size={24} class="mx-auto" stroke-width={1.6} /><b class="mt-1 block truncate text-sm">{v}</b><span class="text-xs text-slate-500">{k}</span></div>; })}</div>
+              <div class="no-scrollbar mt-4 flex gap-5 overflow-x-auto border-b border-slate-200" role="tablist">{['Overview', 'Specifications', 'Documents', 'Related Products'].map((t) => <button role="tab" aria-selected={tab() === t} class={`shrink-0 border-b-[3px] px-1 py-3 text-[15px] font-semibold ${tab() === t ? 'border-brand-500' : 'border-transparent text-slate-500'}`} onClick={() => setTab(t)}>{t}</button>)}</div>
+              <Show when={tab() === 'Overview'}><h2 class="mt-4 text-lg font-bold">Product Description</h2><p class={`mt-1 text-slate-600 ${more() ? '' : 'line-clamp-4'}`}>{d().description || 'No description provided.'}</p><Show when={(d().description?.length ?? 0) > 180}><button class="mt-1 flex items-center gap-1 font-medium text-brand-600" onClick={() => setMore(!more())}>{more() ? 'Show less' : 'Read More'} <ChevronDown size={16} class={more() ? 'rotate-180' : ''} /></button></Show></Show>
+              <Show when={tab() === 'Overview' || tab() === 'Specifications'}><h2 class="mt-5 text-lg font-bold">Specifications</h2><dl class="mt-1">{Object.entries({ ...(d().specs as Record<string, string>), Brand: d().brand, SKU: d().sku, Category: d().category }).filter(([, v]) => v).map(([k, v]) => <div class="flex justify-between border-b border-slate-200 py-2.5"><dt class="text-slate-500">{k}</dt><dd>{v}</dd></div>)}</dl></Show>
+              <Show when={tab() === 'Documents'}><Empty icon={<FileText />} title="No documents yet" text="Data sheets and certificates will appear here when the supplier uploads them." /></Show>
               <Show when={tab() === 'Related Products'}><Show when={d().related.length} fallback={<Empty title="No related products yet" />}><div class="mt-4 grid grid-cols-2 gap-3"><For each={d().related}>{(r: any) => <ProductCard p={r} />}</For></div></Show></Show>
             </div>
             <EnquiryModal open={enq()} onClose={() => setEnq(false)} business={d().business} items={[{ productId: d().id, name: d().name, subtitle: d().subtitle, price: d().price, quantity: qty() }]} />
@@ -152,7 +175,7 @@ export function ProductDetail(p: { id: string }) {
 }
 
 export function Suppliers() {
-  const [view, setView] = createSignal<'map' | 'list' | 'nearby'>((query().get('view') as any) ?? 'list');
+  const [view, setView] = createSignal<'map' | 'list' | 'nearby'>((query().get('view') as any) ?? 'map');
   const [search, setSearch] = createSignal(''); const [cat, setCat] = createSignal('');
   const [pick, setPick] = createSignal<any>(null); const [center, setCenter] = createSignal<{ lat: number; lng: number } | null>(null);
   const [locBusy, setLocBusy] = createSignal(false);
@@ -168,24 +191,24 @@ export function Suppliers() {
   const tabs = [['map', 'Suppliers Map', MapPin], ['list', 'List View', List], ['nearby', 'Nearby', Locate]] as const;
   return (
     <div class="min-h-dvh">
-      <div class="bg-navy-900 px-4 pb-3 pt-4 text-white safe-top">
-        <div class="flex items-center justify-between"><button class="flex items-center gap-2 font-semibold" onClick={locate} aria-label="Use my location"><MapPin class="fill-brand-500 text-brand-500" size={20} />{origin().label}<ChevronDown size={16} /></button><BellButton dark /></div>
-        <div class="mt-3 grid grid-cols-3 gap-2" role="tablist">{tabs.map(([k, l, I]) => <button role="tab" aria-selected={view() === k} onClick={() => setView(k)} class={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-bold ${view() === k ? 'bg-brand-500 text-navy-900' : 'bg-white/10'}`}><I size={16} />{l}</button>)}</div>
-        <div class="relative mt-3"><Search size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10 text-ink" type="search" placeholder="Search suppliers or products…" aria-label="Search suppliers" value={search()} onInput={(e) => setSearch(e.currentTarget.value)} /></div>
-        <div class="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4"><button onClick={() => setCat('')} class={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${!cat() ? 'bg-brand-500 text-navy-900' : 'bg-white/10'}`}>All</button><For each={cats()?.items}>{(c) => <button onClick={() => setCat(cat() === c.slug ? '' : c.slug)} class={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${cat() === c.slug ? 'bg-brand-500 text-navy-900' : 'bg-white/10'}`}>{c.name}</button>}</For></div>
+      <div class="bg-navy-950 px-4 pb-3 pt-4 text-white safe-top">
+        <div class="flex items-center justify-between gap-2"><Logo dark size={28} tagline={false} /><button class="flex min-w-0 items-center gap-1.5 font-semibold" onClick={locate} aria-label="Use my location"><MapPin class="shrink-0 fill-brand-500 text-navy-950" size={22} /><span class="truncate">{origin().label}</span><ChevronDown size={16} /></button><button class="grid size-11 place-items-center rounded-full border border-white/15" onClick={() => document.getElementById('supplier-search')?.focus()} aria-label="Search"><Search size={21} /></button></div>
+        <div class="mt-3 grid grid-cols-[1.2fr_1fr_1fr] gap-2" role="tablist">{tabs.map(([k, l, I]) => <button role="tab" aria-selected={view() === k} onClick={() => setView(k)} class={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-bold ${view() === k ? 'bg-brand-500 text-navy-900' : 'border border-white/10 bg-white/5'}`}><I size={18} class={view() === k && k === 'map' ? 'fill-navy-900 text-brand-500' : ''} />{l}</button>)}</div>
+        <div class="mt-3 flex gap-2"><div class="relative flex-1"><Search size={20} class="absolute left-3.5 top-3.5 text-ink" /><input id="supplier-search" class="input pl-11 text-ink" type="search" placeholder="Search suppliers or products..." aria-label="Search suppliers" value={search()} onInput={(e) => setSearch(e.currentTarget.value)} /></div><button class="relative grid size-12 shrink-0 place-items-center rounded-xl border border-white/15" onClick={() => setCat('')} aria-label="Clear category filter"><SlidersHorizontal size={21} /><Show when={cat()}><span class="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-brand-500 text-[11px] font-bold text-navy-900">1</span></Show></button></div>
+        <div class="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4"><button onClick={() => setCat('')} class={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold ${!cat() ? 'bg-brand-500 text-navy-900' : 'border border-white/10 bg-white/5'}`}>All</button><For each={cats()?.items}>{(c) => <button onClick={() => setCat(cat() === c.slug ? '' : c.slug)} class={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold ${cat() === c.slug ? 'bg-brand-500 text-navy-900' : 'border border-white/10 bg-white/5'}`}>{c.name.replace(' & Wiring', 's').replace('Cabless', 'Cables').replace(' & Sockets', '').replace(' & Equipment', '')}</button>}</For></div>
       </div>
       <Show when={view() === 'map'}>
-        <div class="relative h-[45dvh]"><SupplierMap items={list.items()} center={origin()} onSelect={setPick} onMove={setCenter} />
+        <div class="relative h-[48dvh]"><SupplierMap items={list.items()} center={origin()} onSelect={setPick} onMove={setCenter} />
           <button class="btn absolute right-3 top-3 z-[500] bg-white shadow-lg" onClick={() => { const c = center(); if (c) setOrigin({ ...c, label: 'Map area' }); }}><Search size={16} /> Search this area</button>
-          <button class="absolute bottom-3 right-3 z-[500] grid size-12 place-items-center rounded-full bg-white shadow-lg" onClick={locate} aria-label="My location">{locBusy() ? <Spinner /> : <Locate size={22} />}</button>
-          <Show when={pick()}><button class="absolute bottom-3 left-3 right-20 z-[500] flex items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-xl" onClick={() => navigate(`/suppliers/${pick().id}`)}><Avatar name={pick().name} size={40} /><span class="flex-1"><b>{pick().name}</b><br /><span class="text-xs text-muted">{pick().distanceKm != null ? `${pick().distanceKm} km away` : pick().city}</span></span><ArrowRight size={18} /></button></Show></div>
+          <button class="absolute bottom-9 right-3 z-[500] grid size-12 place-items-center rounded-full bg-white shadow-lg" onClick={locate} aria-label="My location">{locBusy() ? <Spinner /> : <Locate size={22} />}</button>
+          <Show when={pick()}><button class="absolute bottom-9 left-3 right-20 z-[500] flex items-center gap-3 rounded-2xl bg-white p-3 text-left shadow-xl" onClick={() => navigate(`/suppliers/${pick().id}`)}><BizLogo name={pick().name} src={pick().logoUrl} w={64} h={30} /><span class="flex-1"><b>{pick().name}</b><br /><span class="text-xs text-muted">{pick().distanceKm != null ? `${pick().distanceKm} km away` : pick().city}</span></span><ArrowRight size={18} /></button></Show></div>
       </Show>
-      <div class="px-4 pb-4 pt-4">
-        <div class="mb-3 flex items-end justify-between"><h2 class="text-xl font-extrabold">{view() === 'nearby' ? 'Closest to you' : 'Nearby Suppliers'}</h2><span class="text-sm text-muted" aria-live="polite">{list.total()} suppliers found</span></div>
+      <div class={`relative bg-white px-4 pb-4 pt-4 ${view() === 'map' ? '-mt-5 rounded-t-3xl' : ''}`}>
+        <div class="mx-auto -mt-1 mb-3 h-1 w-10 rounded-full bg-slate-300" aria-hidden="true" /><div class="mb-3 flex items-end justify-between"><h2 class="text-[1.4rem] font-extrabold">{view() === 'nearby' ? 'Closest to you' : 'Nearby Suppliers'}</h2><span class="text-slate-500" aria-live="polite">{list.total()} suppliers found</span></div>
         <Show when={!list.error()} fallback={<ErrorBox error={list.error()} retry={list.reload} />}>
           <Show when={list.items().length || !list.loading()} fallback={<SkeletonList h="h-72" n={2} />}>
             <Show when={list.items().length} fallback={<Empty title="No suppliers found" text="Try another search, category or location." />}>
-              <div class="space-y-3"><For each={list.items()}>{(b) => <SupplierCard b={b} />}</For></div>
+              <div class="space-y-3"><For each={list.items()}>{(b) => <SupplierRow b={b} />}</For></div>
               <Show when={list.hasMore()}><button class="btn btn-outline mt-4 w-full" onClick={list.more} disabled={list.loading()}>{list.loading() ? <Spinner /> : 'Load more'}</button></Show>
             </Show>
           </Show>
@@ -198,6 +221,7 @@ export function Suppliers() {
 export function SupplierProfile(p: { id: string }) {
   const [d, { refetch }] = createResource(() => p.id, (id) => client.get(`/businesses/${id}?${originQS()}`));
   const [tab, setTab] = createSignal('Overview'); const [enq, setEnq] = createSignal(false); const [more, setMore] = createSignal(false);
+  const [preset, setPreset] = createSignal<any[] | undefined>(undefined);
   const [reviews, { refetch: refetchRev }] = createResource(() => (tab() === 'Reviews' ? d()?.id : null), (id) => client.get(`/businesses/${id}/reviews`));
   const [rating, setRating] = createSignal(5); const [rtext, setRtext] = createSignal(''); const [rbusy, setRbusy] = createSignal(false);
   async function postReview(e: Event) {
@@ -205,43 +229,51 @@ export function SupplierProfile(p: { id: string }) {
     try { await client.post(`/businesses/${d().id}/reviews`, { rating: rating(), body: rtext() || undefined }); toast('Thanks for your review'); setRtext(''); refetchRev(); refetch(); } catch (e) { toastErr(e); } finally { setRbusy(false); }
   }
   const share = async (n: string) => { try { if (navigator.share) await navigator.share({ title: n, url: location.href }); else { await navigator.clipboard.writeText(location.href); toast('Link copied'); } } catch { /* cancelled */ } };
-  const tabsL = () => ['Overview', 'Products', `Reviews (${d()?.reviewCount ?? 0})`];
+  const enquire = (x?: any) => { setPreset(x ? [{ productId: x.id, name: x.name, subtitle: x.subtitle, price: x.price, quantity: 1 }] : undefined); setEnq(true); };
+  const tabsL = () => ['Overview', 'Products', `Reviews (${d()?.reviewCount ?? 0})`, 'Gallery'];
   const tabKey = (t: string) => t.split(' ')[0]!;
+  const gallery = (b: any) => [b.coverUrl, ...b.products.flatMap((x: any) => x.imageUrls)].filter(Boolean).slice(0, 12);
   return (
     <Suspense fallback={<SkeletonList n={3} h="h-48" />}>
       <Show when={!d.error} fallback={<><TopBar title="Supplier" backTo="/suppliers" /><ErrorBox error={d.error} retry={refetch} /></>}>
         <Show when={d()}>{(b) => (
           <div class="pb-28">
-            <div class="relative h-56 bg-gradient-to-br from-navy-800 to-navy-700"><Show when={b().coverUrl}><img src={b().coverUrl} alt="" class="size-full object-cover" /></Show><Show when={!b().coverUrl}><div class="grid h-full place-items-center text-white/20"><Store size={80} /></div></Show>
-              <div class="absolute inset-x-4 top-4 flex justify-between safe-top"><button class="grid size-11 place-items-center rounded-full bg-white shadow" onClick={() => back('/suppliers')} aria-label="Back"><ArrowLeftIcon /></button><div class="flex gap-2"><HeartBtn kind="businessId" id={b().id} dark /><button class="grid size-10 place-items-center rounded-full bg-black/40 text-white" onClick={() => share(b().name)} aria-label="Share"><Share2 size={19} /></button></div></div></div>
-            <div class="-mt-6 rounded-t-3xl bg-white px-4 pt-4">
-              <div class="flex gap-3"><Avatar name={b().name} size={72} class="-mt-10 border-4 border-white shadow" /><div class="min-w-0 flex-1"><h1 class="flex items-center gap-1.5 text-2xl font-extrabold">{b().name}{b().verified && <ShieldCheck size={20} class="text-brand-500" aria-label="Verified business" />}</h1><Stars rating={b().rating} count={b().reviewCount} /><p><OpenPill open={b().open} /></p><p class="flex items-center gap-1 text-sm text-muted"><MapPin size={14} />{b().distanceKm != null && `${b().distanceKm} km · `}{b().city}</p></div></div>
-              <div class="mt-4 grid grid-cols-4 gap-2 text-sm font-semibold">
-                <a href={b().phone ? `tel:${b().phone}` : undefined} class={`btn btn-outline flex-col gap-1 px-1 py-2 ${b().phone ? '' : 'pointer-events-none opacity-40'}`}><Phone size={18} />Call</a>
-                <a target="_blank" rel="noopener" href={b().lat != null ? `https://www.openstreetmap.org/directions?to=${b().lat}%2C${b().lng}` : undefined} class={`btn btn-outline flex-col gap-1 px-1 py-2 ${b().lat != null ? '' : 'pointer-events-none opacity-40'}`}><Navigation size={18} />Directions</a>
-                <a target="_blank" rel="noopener noreferrer" href={b().website || undefined} class={`btn btn-outline flex-col gap-1 px-1 py-2 ${b().website ? '' : 'pointer-events-none opacity-40'}`}><Globe size={18} />Website</a>
-                <button class="btn btn-primary flex-col gap-1 px-1 py-2" onClick={() => setEnq(true)}><MessageSquare size={18} />Enquire</button>
+            <div class="relative h-60 bg-gradient-to-br from-navy-800 to-navy-950"><Show when={b().coverUrl} fallback={<div class="grid h-full place-items-center"><Show when={b().logoUrl} fallback={<Store size={80} class="text-white/20" />}><img src={b().logoUrl} alt="" class="max-h-20 rounded-lg bg-white object-contain p-2" /></Show></div>}><img src={b().coverUrl} alt={`${b().name} store front`} class="size-full object-cover" /></Show>
+              <div class="absolute inset-x-4 top-4 flex justify-between safe-top"><button class="grid size-12 place-items-center rounded-full bg-white shadow" onClick={() => back('/suppliers')} aria-label="Back"><ArrowLeftIcon /></button><div class="flex gap-2"><HeartBtn kind="businessId" id={b().id} dark /><button class="grid size-10 place-items-center rounded-full bg-black/40 text-white" onClick={() => share(b().name)} aria-label="Share"><Share2 size={19} /></button></div></div>
+              <Show when={gallery(b()).length > 1}><span class="absolute bottom-8 right-4 rounded-lg bg-black/50 px-2 py-1 text-sm text-white">1/{gallery(b()).length}</span></Show></div>
+            <div class="relative -mt-5 rounded-t-3xl bg-white px-4 pt-3">
+              <div class="flex gap-3">
+                <span class="-mt-10 grid h-24 w-28 shrink-0 place-items-center overflow-hidden rounded-2xl border border-slate-100 bg-white p-2 shadow-md"><Show when={b().logoUrl} fallback={<Avatar name={b().name} size={64} />}><img src={b().logoUrl} alt={`${b().name} logo`} class="max-h-full max-w-full object-contain" /></Show></span>
+                <div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><h1 class="flex items-center gap-1.5 text-2xl font-extrabold">{b().name}{b().verified && <BadgeCheck size={22} class="shrink-0 fill-brand-500 text-white" aria-label="Verified business" />}</h1><Show when={b().distanceKm != null}><span class="flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm"><Navigation size={15} />{b().distanceKm} km</span></Show></div><Stars rating={b().rating} count={b().reviewCount} class="text-base" /><p><OpenPill open={b().open} /></p><p class="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} />{b().distanceKm != null && `${b().distanceKm} km · `}{b().city}</p></div>
               </div>
-              <div class="mt-4 flex border-b border-line" role="tablist">{tabsL().map((t) => <button role="tab" aria-selected={tab() === tabKey(t)} class={`flex-1 border-b-2 py-3 text-sm font-semibold ${tab() === tabKey(t) ? 'border-brand-500' : 'border-transparent text-muted'}`} onClick={() => setTab(tabKey(t))}>{t}</button>)}</div>
+              <div class="mt-4 grid grid-cols-4 gap-2 text-sm font-semibold">
+                <a href={b().phone ? `tel:${b().phone}` : undefined} class={`flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-slate-100 ${b().phone ? '' : 'pointer-events-none opacity-40'}`}><Phone size={17} class="fill-current" />Call</a>
+                <a target="_blank" rel="noopener" href={b().lat != null ? `https://www.openstreetmap.org/directions?to=${b().lat}%2C${b().lng}` : undefined} class={`flex min-h-12 items-center justify-center gap-1 rounded-xl bg-slate-100 text-[13px] ${b().lat != null ? '' : 'pointer-events-none opacity-40'}`}><Navigation size={16} class="fill-current" />Directions</a>
+                <a target="_blank" rel="noopener noreferrer" href={b().website || undefined} class={`flex min-h-12 items-center justify-center gap-1 rounded-xl bg-slate-100 text-[13px] ${b().website ? '' : 'pointer-events-none opacity-40'}`}><Globe size={16} />Website</a>
+                <button class="flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-brand-500 text-navy-900" onClick={() => enquire()}><MessageSquare size={17} />Enquire</button>
+              </div>
+              <div class="no-scrollbar mt-4 flex border-b border-slate-200" role="tablist">{tabsL().map((t) => <button role="tab" aria-selected={tab() === tabKey(t)} class={`flex-1 shrink-0 border-b-[3px] px-1 py-3 text-[15px] font-semibold ${tab() === tabKey(t) ? 'border-brand-500' : 'border-transparent text-slate-500'}`} onClick={() => setTab(tabKey(t))}>{t}</button>)}</div>
               <Show when={tab() === 'Overview'}>
-                <div class="mt-4 grid grid-cols-2 gap-3 text-sm">
-                  <div class="rounded-xl bg-slate-50 p-3"><Clock size={20} /><b class="mt-1 block">Opening Hours</b><span class="text-muted">{b().openDays}<br />{b().opensAt} – {b().closesAt}</span></div>
-                  <div class="rounded-xl bg-slate-50 p-3"><MapPin size={20} /><b class="mt-1 block">Address</b><span class="text-muted">{[b().addressLine, b().city, b().postcode].filter(Boolean).join(', ') || '—'}</span></div>
-                  <div class="rounded-xl bg-slate-50 p-3"><Truck size={20} /><b class="mt-1 block">Services</b><span class="text-muted">{b().services.join(' · ') || '—'}</span></div>
-                  <div class="rounded-xl bg-slate-50 p-3"><Wrench size={20} /><b class="mt-1 block">Phone</b><span class="text-muted">{b().phone ?? '—'}</span></div>
+                <div class="no-scrollbar -mx-4 mt-4 flex gap-2.5 overflow-x-auto px-4 text-[13px]">
+                  <div class="w-[8.4rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><Clock size={22} /><p class="mt-2 text-slate-500">Opening Hours<br />{b().openDays}<br />{b().opensAt} – {b().closesAt}</p></div>
+                  <div class="w-[9.4rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><MapPin size={22} /><p class="mt-2 text-slate-500">Address<br />{[b().addressLine, b().city, b().postcode].filter(Boolean).join(', ') || '—'}</p></div>
+                  <div class="w-[8.4rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><Truck size={22} /><p class="mt-2 text-slate-500">Services<br />{b().services.slice(0, 3).join('\n') || '—'}</p></div>
+                  <div class="w-[8.4rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><Settings size={22} /><p class="mt-2 text-slate-500">Support<br />{b().phone ?? '—'}</p></div>
                 </div>
-                <Show when={b().categories.length}><h2 class="mt-5 text-lg font-extrabold">Product Categories</h2><div class="mt-2 flex flex-wrap gap-2">{b().categories.map((c: string) => <span class="rounded-full bg-slate-100 px-3 py-1.5 text-sm">{c}</span>)}</div></Show>
-                <h2 class="mt-5 text-lg font-extrabold">About {b().name}</h2><p class={`mt-1 text-slate-600 ${more() ? '' : 'line-clamp-4'}`}>{b().description || b().tagline || 'No description yet.'}</p><Show when={(b().description?.length ?? 0) > 180}><button class="font-semibold text-brand-600" onClick={() => setMore(!more())}>{more() ? 'Show less' : 'Read More'}</button></Show>
-                <Show when={b().products.length}><div class="mb-2 mt-5 flex items-center justify-between"><h2 class="text-lg font-extrabold">Featured Products</h2><button class="text-sm font-semibold" onClick={() => setTab('Products')}>View All →</button></div><div class="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4"><For each={b().products.slice(0, 6)}>{(x: any) => <button class="card w-40 shrink-0 p-2 text-left" onClick={() => navigate(`/products/${x.id}`)}><ProductImg src={x.imageUrls[0]} alt={x.name} class="h-24 w-full rounded-lg" /><b class="mt-1 block truncate text-sm">{x.name}</b><span class="block truncate text-xs text-muted">{x.subtitle}</span><b>{gbp(x.price)}</b></button>}</For></div></Show>
+                <Show when={b().categories.length}><div class="mb-2 mt-5 flex items-center justify-between"><h2 class="text-lg font-bold">Product Categories</h2><button class="flex items-center gap-0.5 text-sm font-medium" onClick={() => setTab('Products')}>View All <ChevronRight size={16} /></button></div>
+                  <div class="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4">{b().categories.map((c: string) => <button onClick={() => setTab('Products')} class="flex h-[6.6rem] w-[5.6rem] shrink-0 flex-col items-center justify-between rounded-xl bg-slate-50 p-2 text-center text-[13px]"><Show when={catPhoto(c)} fallback={<Package size={36} class="mt-3 text-slate-500" />}><img src={catPhoto(c)!} alt="" class="h-14 w-full object-contain" /></Show><span class="leading-tight">{c}</span></button>)}</div></Show>
+                <section class="mt-5 rounded-2xl bg-slate-50 p-4"><h2 class="text-lg font-bold">About {b().name}</h2><p class={`mt-1 text-slate-500 ${more() ? '' : 'line-clamp-4'}`}>{b().description || b().tagline || 'No description yet.'}</p><Show when={(b().description?.length ?? 0) > 180}><button class="mt-1 flex items-center gap-1 font-medium text-brand-600" onClick={() => setMore(!more())}>{more() ? 'Show less' : 'Read More'} <ChevronDown size={16} class={more() ? 'rotate-180' : ''} /></button></Show></section>
+                <Show when={b().products.length}><div class="mb-2 mt-5 flex items-center justify-between"><h2 class="text-lg font-bold">Featured Products</h2><button class="flex items-center gap-0.5 text-sm font-medium" onClick={() => setTab('Products')}>View All <ChevronRight size={16} /></button></div><div class="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1"><For each={b().products.slice(0, 8)}>{(x: any) => <MiniProduct p={x} onAdd={() => enquire(x)} />}</For></div></Show>
               </Show>
-              <Show when={tab() === 'Products'}><Show when={b().products.length} fallback={<Empty title="No products listed yet" />}><div class="mt-4 grid grid-cols-2 gap-3"><For each={b().products}>{(x: any) => <ProductCard p={x} />}</For></div></Show></Show>
+              <Show when={tab() === 'Products'}><Show when={b().products.length} fallback={<Empty title="No products listed yet" />}><div class="mt-4 grid grid-cols-2 gap-3"><For each={b().products}>{(x: any) => <ProductCard p={{ ...x, business: { ...b(), rating: b().rating, reviewCount: b().reviewCount } }} />}</For></div></Show></Show>
               <Show when={tab() === 'Reviews'}>
                 <Show when={user()}><form class="card mt-4 space-y-3 p-3" onSubmit={postReview}><b>Write a review</b><div class="flex gap-1" role="radiogroup" aria-label="Rating">{[1, 2, 3, 4, 5].map((n) => <button type="button" role="radio" aria-checked={rating() === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} onClick={() => setRating(n)} class="grid size-10 place-items-center"><svg width="26" height="26" viewBox="0 0 24 24" class={n <= rating() ? 'fill-brand-500 text-brand-500' : 'fill-transparent text-slate-300'} stroke="currentColor" stroke-width="2"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" /></svg></button>)}</div><textarea class="input" placeholder="Share your experience (optional)" maxlength="1000" value={rtext()} onInput={(e) => setRtext(e.currentTarget.value)} /><button class="btn btn-dark w-full" disabled={rbusy()}>{rbusy() ? <Spinner /> : 'Submit review'}</button><p class="text-xs text-muted">You can review a business after sending it an enquiry.</p></form></Show>
                 <Show when={reviews()} fallback={<SkeletonList n={2} h="h-16" />}><Show when={reviews()!.items.length} fallback={<Empty title="No reviews yet" />}><ul class="mt-4 divide-y divide-line"><For each={reviews()!.items}>{(r: any) => <li class="py-3"><div class="flex items-center justify-between"><b>{r.author}</b><Stars rating={r.rating} /></div><p class="mt-1 text-slate-600">{r.body}</p></li>}</For></ul></Show></Show>
               </Show>
+              <Show when={tab() === 'Gallery'}><Show when={gallery(b()).length} fallback={<Empty title="No photos yet" />}><div class="mt-4 grid grid-cols-2 gap-2">{gallery(b()).map((u: string) => <img src={u} alt="" class="aspect-[4/3] w-full rounded-xl bg-slate-50 object-cover" loading="lazy" />)}</div></Show></Show>
             </div>
-            <div class="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-white p-3 safe-bottom"><button class="btn btn-primary w-full py-4 text-base" onClick={() => setEnq(true)}><MessageSquare size={20} /> Send Enquiry</button></div>
-            <EnquiryModal open={enq()} onClose={() => setEnq(false)} business={b()} choices={b().products} />
+            <div class="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 bg-white/95 px-4 pb-3 pt-2 safe-bottom"><button class="btn btn-primary w-full py-4 text-lg" onClick={() => enquire()}><MessageSquare size={22} /> Send Enquiry</button></div>
+            <EnquiryModal open={enq()} onClose={() => setEnq(false)} business={b()} items={preset()} choices={preset() ? undefined : b().products} />
           </div>
         )}</Show>
       </Show>

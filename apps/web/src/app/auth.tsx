@@ -8,22 +8,21 @@ import { Field, Spinner, toast, errMsg } from '../lib/ui';
 import { client, refreshBadges } from './state';
 
 const roles = [
-  { id: 'TRADESPERSON', title: 'Tradesperson', icon: HardHat, text: 'Find local suppliers, products and availability.', points: ['Search local suppliers', 'Compare products', 'Check stock & availability', 'Send enquiries'] },
-  { id: 'SUPPLIER', title: 'Supplier', icon: Store, text: 'Grow your business and reach more customers.', points: ['Create your business profile', 'Showcase products', 'Manage enquiries', 'Grow your local customer base'] },
-  { id: 'CUSTOMER', title: 'Customer', icon: Users, text: 'Browse products and find trusted suppliers.', points: ['Discover local suppliers', 'View products and pricing', 'Compare options', 'Contact suppliers easily'] },
+  { id: 'TRADESPERSON', title: 'Tradesperson', icon: HardHat, text: 'Find local suppliers, products and availability.', points: ['Search local suppliers', 'Compare products', 'Check stock & availability', 'Send enquiries'], img: 'role-tradesperson' },
+  { id: 'SUPPLIER', title: 'Supplier', icon: Store, text: 'Grow your business and reach more customers.', points: ['Create your business profile', 'Showcase products', 'Manage enquiries', 'Grow your local customer base'], img: 'role-supplier' },
+  { id: 'CUSTOMER', title: 'Customer', icon: Users, text: 'Browse products and find trusted suppliers.', points: ['Discover local suppliers', 'View products and pricing', 'Compare options', 'Contact suppliers easily'], img: 'role-customer' },
 ] as const;
 
 const DarkBg = (p: { children: any }) => (
-  <div class="relative min-h-dvh overflow-hidden bg-navy-950 text-white" style="background-image:radial-gradient(70% 40% at 50% 0%,#1a2f55 0,transparent 70%),radial-gradient(40% 30% at 90% 100%,#fdb91333 0,transparent 70%)"><div class="relative mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 safe-top safe-bottom">{p.children}</div></div>
+  <div class="relative min-h-dvh overflow-hidden bg-navy-950 text-white"><img src="/img/app/warehouse-bg.webp" alt="" class="pointer-events-none absolute inset-0 size-full object-cover opacity-45" /><div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-navy-950/70 via-navy-950/55 to-navy-950/90" /><div class="relative mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 safe-top safe-bottom">{p.children}</div></div>
 );
 
 export function Splash() {
   onMount(() => { const t = setTimeout(() => navigate(client.user ? '/' : '/role', true), 1600); onCleanup(() => clearTimeout(t)); });
   return (
-    <DarkBg>
-      <div class="flex flex-1 flex-col items-center justify-center"><Logo dark size={64} /></div>
-      <div class="pb-14 text-center"><div class="mx-auto mb-6 h-1 w-24 rounded-full bg-brand-500" /><h1 class="text-3xl font-extrabold">Find. Compare. <span class="text-brand-500">Connect.</span></h1><p class="mt-3 text-slate-300">Electrical suppliers, locally.<br />For the trade, by the trade.</p></div>
-    </DarkBg>
+    <div class="relative min-h-dvh overflow-hidden bg-navy-950"><img src="/img/app/splash.webp" alt="" class="absolute inset-0 mx-auto size-full max-w-[480px] object-cover" />
+      <h1 class="sr-only">LITS – Local Intelligent Trade Search. Find. Compare. Connect. Electrical suppliers, locally. For the trade, by the trade.</h1>
+    </div>
   );
 }
 
@@ -37,10 +36,11 @@ export function RoleSelect() {
       </div>
       <div class="mt-6 space-y-3" role="radiogroup" aria-label="Choose your role">
         <For each={roles}>{(r) => (
-          <button role="radio" aria-checked={role() === r.id} onClick={() => setRole(r.id)} class={`relative w-full rounded-2xl border p-4 text-left transition ${role() === r.id ? 'border-brand-500 bg-brand-500/10' : 'border-white/10 bg-white/5'}`}>
-            <div class="flex gap-3"><span class="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-500 text-navy-900"><r.icon size={26} /></span>
-              <div><h2 class="text-lg font-bold">{r.title}</h2><p class="text-sm text-slate-300">{r.text}</p>
-                <ul class="mt-2 grid gap-1 text-sm">{r.points.map((p) => <li class="flex items-center gap-2"><span class="grid size-4 place-items-center rounded-full bg-brand-500 text-navy-900"><Check size={11} stroke-width={4} /></span>{p}</li>)}</ul></div></div>
+          <button role="radio" aria-checked={role() === r.id} onClick={() => setRole(r.id)} class={`relative w-full overflow-hidden rounded-2xl border-2 bg-navy-950/80 p-4 text-left transition ${role() === r.id ? 'border-brand-500' : 'border-white/10'}`}>
+            <img src={`/img/app/${r.img}.webp`} alt="" class="role-photo pointer-events-none absolute inset-y-0 right-0 h-full w-[46%] object-cover" />
+            <div class="relative flex gap-3"><span class="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-500 text-navy-900"><r.icon size={26} /></span>
+              <div class="max-w-[62%]"><h2 class="text-xl font-bold">{r.title}</h2><p class="text-sm leading-snug text-slate-300">{r.text}</p>
+                <ul class="mt-2.5 grid gap-1.5 text-[13px]">{r.points.map((p) => <li class="flex items-center gap-2 whitespace-nowrap"><span class="grid size-4 shrink-0 place-items-center rounded-full bg-brand-500 text-navy-900"><Check size={11} stroke-width={4} /></span>{p}</li>)}</ul></div></div>
           </button>
         )}</For>
       </div>
@@ -137,7 +137,7 @@ export function Verify() {
     <div class="mx-auto min-h-dvh max-w-[480px] bg-white px-5 pb-10 safe-top">
       <button class="mt-4 grid size-11 place-items-center rounded-full hover:bg-slate-100" onClick={() => back('/role')} aria-label="Back"><ArrowLeft /></button>
       <div class="mt-2 flex justify-center"><Logo size={44} /></div>
-      <div class="mx-auto my-6 grid size-24 place-items-center rounded-full bg-slate-50 text-navy-800"><Mail size={44} /></div>
+      <img src="/img/app/verify-mail.webp" alt="" class="mx-auto my-4 h-36 w-auto" />
       <h1 class="text-center text-3xl font-extrabold">Verify your email</h1>
       <p class="mt-2 text-center text-slate-600">We've sent a 6-digit code to<br /><b>{email()}</b></p>
       <form onSubmit={verify} class="mt-6">
@@ -170,7 +170,8 @@ export function Login() {
   }
   return (
     <DarkBg>
-      <div class="flex flex-col items-center pb-10 pt-16"><Logo dark size={56} /><h1 class="mt-10 text-3xl font-extrabold">Welcome Back</h1><p class="mt-1 text-slate-300">Sign in to continue to LITS</p></div>
+      <div class="relative -mx-5 flex flex-col items-center px-5 pb-8 pt-12"><img src="/img/app/login-hero.webp" alt="" class="pointer-events-none absolute inset-x-0 bottom-0 h-[78%] w-full object-cover object-top opacity-90" /><div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-navy-950 via-navy-950/30 to-navy-950/80" />
+        <Logo dark size={56} class="relative" /><div class="h-36" /><h1 class="relative text-3xl font-extrabold">Welcome Back</h1><p class="relative mt-1 text-slate-200">Sign in to continue to LITS</p></div>
       <form onSubmit={submit} class="-mx-5 flex-1 space-y-3 rounded-t-3xl bg-white px-5 pb-8 pt-6 text-ink" novalidate>
         <div class="relative"><Mail size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10" type="email" placeholder="Email address" aria-label="Email address" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} autocomplete="email" inputmode="email" /></div>
         <PwInput value={pw()} onInput={setPw} />

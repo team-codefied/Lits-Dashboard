@@ -86,10 +86,31 @@ for (const s of suppliers) {
   }
 }
 
+// Design imagery (cropped from the Figma mobile screens into apps/web/public/img/app, served by the web app and bundled in the APK).
+const IMG = '/img/app/';
+const brandImg: Record<string, { logo: string; cover?: string }> = {
+  'Rexel UK': { logo: 'logo-rexel', cover: 'store-rexel' }, 'City Electrical Wholesale': { logo: 'logo-city-electrical', cover: 'store-city-electrical' },
+  CEF: { logo: 'logo-cef', cover: 'store-cef' }, 'Edmundson Electrical': { logo: 'logo-edmundson' }, Toolstation: { logo: 'logo-toolstation' }, Wolseley: { logo: 'logo-wolseley' },
+};
+for (const [name, v] of Object.entries(brandImg)) {
+  await prisma.business.update({ where: { id: bizByName[name]!.id }, data: { logoUrl: `${IMG}${v.logo}.webp`, coverUrl: v.cover ? `${IMG}${v.cover}.webp` : null } });
+}
+const productImg: Record<string, string[]> = {
+  'Twin & Earth Cable': ['p-twin-earth-lg', 'p-twin-earth-2', 'p-twin-earth-3', 'p-twin-earth-4'], 'BG Double Socket': ['p-socket'], 'LED Downlight': ['p-downlight'],
+  'Consumer Unit': ['p-consumer-unit'], 'Cordless Drill': ['p-drill'], 'Cat6 Network Cable': ['p-cat6'],
+};
+// Photographed products are listed first (newest), one of each before any repeats, as in the design.
+const base = Date.now() + 3_600_000; let pi = 0;
+for (const [name, imgs] of Object.entries(productImg)) {
+  const rows = await prisma.product.findMany({ where: { name }, select: { id: true }, orderBy: { id: 'asc' } });
+  for (const [ri, r] of rows.entries()) await prisma.product.update({ where: { id: r.id }, data: { imageUrls: imgs.map((i) => `${IMG}${i}.webp`), featured: true, createdAt: new Date(base - ri * 60_000 - pi * 1000) } });
+  pi++;
+}
+
 // Tradesperson (also discoverable by customers) + customers
 const tradie = await mkUser('trade@lits.test', 'James Carter', 'TRADESPERSON', { city: 'Manchester' });
 const tb = await prisma.business.create({ data: { ownerId: tradie.id, type: 'TRADESPERSON', name: 'Carter Electrical Ltd', slug: 'carter-electrical', tagline: 'Domestic & commercial electrician', city: 'London', lat: 51.52, lng: -0.1, services: ['Rewires', 'EICR', 'Consumer unit upgrades'], tradeCategory: 'Electrical', verification: 'UNDER_REVIEW', description: 'NICEIC approved electrician covering Greater London.' } });
-const john = await mkUser('customer@lits.test', 'John Doe', 'CUSTOMER');
+const john = await mkUser('customer@lits.test', 'John Doe', 'CUSTOMER', { avatarUrl: '/img/app/avatar-john.webp' });
 const sarah = await mkUser('sarah@lits.test', 'Sarah Khan', 'CUSTOMER');
 await mkUser('pending@lits.test', 'Pending Verify', 'CUSTOMER', { emailVerifiedAt: null });
 
@@ -105,7 +126,8 @@ const mk = async (buyer: string, biz: { id: string; ownerId: string }, bizName: 
 };
 await mk(john.id, rexel, 'Rexel UK', 0, 'NEW', 0.2, 'Hi, could you please share the bulk pricing for 100 meters and the delivery timeline?');
 await mk(sarah.id, rexel, 'Rexel UK', 1, 'IN_PROGRESS', 1, 'Can you confirm availability and what discounts you offer for larger quantities?', 'Checking stock now, will revert shortly.');
-await mk(john.id, bizByName['City Electrical Wholesale']!, 'City Electrical Wholesale', 0, 'REPLIED', 3, 'Need 50 downlights for a refit. Best price?', 'Quote attached.', 590);
+await mk(john.id, bizByName['CEF']!, 'CEF', 0, 'IN_PROGRESS', 1, 'Can you confirm if this is available in white and what discounts you offer for larger quantities?', 'Yes, in stock in white. Quotation to follow.');
+await mk(john.id, bizByName['City Electrical Wholesale']!, 'City Electrical Wholesale', 3, 'REPLIED', 3, 'Need 50 downlights for a refit. Best price?', 'Quote attached.', 590);
 const done = await mk(john.id, bizByName['Edmundson Electrical']!, 'Edmundson Electrical', 0, 'COMPLETED', 24, 'Need a 6 way consumer unit.', 'Quote attached.', 280);
 const q = await prisma.quotation.findFirstOrThrow({ where: { enquiryId: done.id } });
 await prisma.order.create({ data: { enquiryId: done.id, quotationId: q.id, buyerId: john.id, businessId: bizByName['Edmundson Electrical']!.id, total: 280, status: 'PROCESSING', createdAt: ago(23) } });

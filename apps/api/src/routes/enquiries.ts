@@ -10,7 +10,7 @@ import { parse } from '../app.js';
 import type { AuthUser } from '../app.js';
 
 const enqInclude = {
-  customer: { select: { id: true, name: true, avatarUrl: true } },
+  customer: { select: { id: true, name: true, avatarUrl: true, city: true } },
   business: { select: { id: true, name: true, logoUrl: true, ratingAvg: true, ratingCount: true, city: true, ownerId: true, lat: true, lng: true } },
   items: { include: { product: { select: { id: true, name: true, subtitle: true, imageUrls: true, price: true, unit: true } } } },
 } as const;
