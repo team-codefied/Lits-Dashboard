@@ -1,4 +1,4 @@
-import { createSignal, For, type JSX, Show, onCleanup, onMount, createEffect } from 'solid-js';
+import { createSignal, For, type JSX, Show, onCleanup, onMount, createEffect, createMemo, untrack } from 'solid-js';
 import { X, Loader2, Inbox } from 'lucide-solid';
 import { STATUS_LABEL, STATUS_STYLE } from './format';
 import { ApiError } from './api';
@@ -40,15 +40,18 @@ export function Field(p: { label: string; error?: string; children: JSX.Element;
 /** Modal / bottom-sheet with focus management and body scroll lock. */
 export function Modal(p: { open: boolean; onClose: () => void; title: string; children: JSX.Element; sheet?: boolean }) {
   let ref: HTMLDivElement | undefined;
+  // Only react to the dialog opening or closing. `open` is often derived from form state (e.g. !!form()), and
+  // re-running this on every keystroke would move focus to the dialog and close the phone's keyboard.
+  const open = createMemo(() => !!p.open);
   createEffect(() => {
-    if (!p.open) return;
+    if (!open()) return;
     const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && p.onClose();
-    window.addEventListener('keydown', onKey); queueMicrotask(() => ref?.focus());
+    window.addEventListener('keydown', onKey); queueMicrotask(() => untrack(() => ref?.focus()));
     onCleanup(() => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); });
   });
   return (
-    <Show when={p.open}>
+    <Show when={open()}>
       <div class="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onClick={(e) => e.target === e.currentTarget && p.onClose()}>
         <div ref={ref} tabindex="-1" role="dialog" aria-modal="true" aria-label={p.title} class="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl outline-none sm:rounded-3xl">
           <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-extrabold">{p.title}</h2><button class="grid size-10 place-items-center rounded-full hover:bg-slate-100" onClick={p.onClose} aria-label="Close"><X size={20} /></button></div>
