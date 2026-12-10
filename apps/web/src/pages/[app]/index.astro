@@ -2,9 +2,9 @@
 import '../../styles/global.css';
 import App from '../../app/App';
 
-// Set WEB_ONLY=1 (e.g. on Vercel) to skip the mobile app; the Capacitor build keeps it.
+// The app is built for both the website (/app, where the header's Log In points) and the Capacitor bundle.
 export function getStaticPaths() {
-  return process.env.WEB_ONLY === '1' ? [] : [{ params: { app: 'app' } }];
+  return [{ params: { app: 'app' } }];
 }
 ---
 <!doctype html>
