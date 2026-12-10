@@ -61,3 +61,8 @@ html.app-scale { font-size: 87.5%; }
 html.app-scale svg.lucide { zoom: 0.875; }
 /* Dark map, as in the design, from the standard OpenStreetMap tiles. */
 .map-dark .leaflet-tile-pane { filter: grayscale(1) invert(0.93) sepia(0.4) hue-rotate(180deg) saturate(1.7) brightness(0.8) contrast(1.05); }
+/* Room at the end of a page for the bottom nav (or a sticky action bar) plus the phone's gesture bar. */
+.pb-nav { padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px)); }
+.pb-sticky { padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px)); }
+/* Toasts appear under the status bar, not on top of it. */
+.toast-zone { top: calc(env(safe-area-inset-top, 0px) + 0.75rem); }

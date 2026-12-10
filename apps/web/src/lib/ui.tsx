@@ -14,7 +14,7 @@ export const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : 'Some
 export const toastErr = (e: unknown) => toast(errMsg(e), 'err');
 export function Toaster() {
   return (
-    <div class="pointer-events-none fixed inset-x-0 top-3 z-[100] flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
+    <div class="toast-zone pointer-events-none fixed inset-x-0 top-3 z-[100] flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
       <For each={toasts()}>{(t) => <div class={`pointer-events-auto max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ${t.kind === 'ok' ? 'bg-navy-900 text-white' : 'bg-red-600 text-white'}`}>{t.msg}</div>}</For>
     </div>
   );

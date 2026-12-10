@@ -38,7 +38,7 @@ export function BottomNav() {
 export function Shell(props: { children: JSX.Element; nav?: boolean }) {
   return (
     <div class="min-h-dvh bg-slate-200/60">
-      <div class={`relative mx-auto min-h-dvh max-w-[480px] bg-white shadow-xl ${props.nav !== false ? 'pb-24' : ''}`}>{props.children}</div>
+      <div class={`relative mx-auto min-h-dvh max-w-[480px] bg-white shadow-xl ${props.nav !== false ? 'pb-nav' : ''}`}>{props.children}</div>
       <Show when={props.nav !== false}><BottomNav /></Show>
     </div>
   );

@@ -12,6 +12,8 @@ const CAT_PHOTO: Record<string, string> = {
   'switches-and-sockets': 'cat-switches', 'Switches & Sockets': 'cat-switches', 'consumer-units': 'cat-consumer-units', 'Consumer Units': 'cat-consumer-units',
   'tools-and-equipment': 'cat-tools', 'Tools & Equipment': 'cat-tools',
 };
+/** Icon for a category by its name, for categories without a photo. */
+export const catIconByName = (n: string) => ({ 'Cables & Wiring': Cable, Lighting: Lightbulb, 'Switches & Sockets': Plug, 'Consumer Units': LayoutGrid, 'Tools & Equipment': Wrench, Safety: HardHat, Switchgear: Zap, Plumbing: Droplets, HVAC: Fan } as Record<string, any>)[n] ?? Package;
 export const catPhoto = (key: string) => (CAT_PHOTO[key] ? `/img/app/${CAT_PHOTO[key]}.webp` : null);
 
 /** Category tile: the design's product photo when there is one, otherwise the category icon. */
@@ -43,8 +45,8 @@ export const BizLogo = (p: { name: string; src?: string | null; w?: number; h?: 
     <span class={`grid shrink-0 place-items-center overflow-hidden rounded-md bg-white ${p.class ?? ''}`} style={{ width: `${(p.w ?? 64) / 16}rem`, height: `${(p.h ?? 28) / 16}rem` }}><img src={p.src!} alt={`${p.name} logo`} class="max-h-full max-w-full object-contain" /></span>
   </Show>
 );
-export const Stars = (p: { rating: number; count?: number; class?: string }) => (
-  <span class={`inline-flex items-center gap-1 text-sm ${p.class ?? ''}`}><Star size={15} class="fill-brand-500 text-brand-500" /><span class="font-medium text-slate-700">{p.rating ? p.rating.toFixed(1) : 'New'}</span><Show when={p.count}><span class="text-muted">({p.count})</span></Show></span>
+export const Stars = (p: { rating: number; count?: number; class?: string; long?: boolean }) => (
+  <span class={`inline-flex items-center gap-1 text-sm ${p.class ?? ''}`}><Star size={15} class="fill-brand-500 text-brand-500" /><span class="font-medium text-slate-700">{p.rating ? p.rating.toFixed(1) : 'New'}</span><Show when={p.count}><span class="text-muted">({p.count}{p.long ? ` review${p.count === 1 ? '' : 's'}` : ''})</span></Show></span>
 );
 export const Dist = (p: { km?: number | null }) => <Show when={p.km != null}><span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-slate-600"><span class="size-2 rounded-full bg-green-500" />{p.km} km</span></Show>;
 export const OpenPill = (p: { open: { open: boolean; label: string } }) => {
@@ -63,7 +65,7 @@ export const HeartBtn = (p: { kind: 'businessId' | 'productId'; id: string; dark
 };
 
 const Chips = (p: { cats: string[]; max?: number }) => (
-  <Show when={p.cats?.length}><div class="flex flex-wrap gap-1.5"><For each={p.cats.slice(0, p.max ?? 3)}>{(c) => <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{c.replace(' & Wiring', '').replace(' & Equipment', '').replace(' & Sockets', '')}</span>}</For><Show when={p.cats.length > (p.max ?? 3)}><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs">+{p.cats.length - (p.max ?? 3)}</span></Show></div></Show>
+  <Show when={p.cats?.length}><div class="flex min-w-0 flex-nowrap gap-1.5 overflow-hidden whitespace-nowrap"><For each={p.cats.slice(0, p.max ?? 3)}>{(c) => <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{c.replace(' & Wiring', '').replace(' & Equipment', '').replace(' & Sockets', '')}</span>}</For><Show when={p.cats.length > (p.max ?? 3)}><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs">+{p.cats.length - (p.max ?? 3)}</span></Show></div></Show>
 );
 const Cover = (p: { b: any; class: string }) => (
   <Show when={p.b.coverUrl} fallback={<div class={`grid place-items-center bg-gradient-to-br from-navy-800 to-navy-950 ${p.class}`}><Show when={p.b.logoUrl} fallback={<Store size={40} class="text-white/30" />}><img src={p.b.logoUrl} alt="" class="max-h-[45%] max-w-[70%] rounded-md bg-white object-contain p-1.5" /></Show></div>}>
@@ -75,15 +77,15 @@ const Cover = (p: { b: any; class: string }) => (
 export function SupplierCard(p: { b: any; compact?: boolean }) {
   const b = p.b;
   return (
-    <article class={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${p.compact ? 'w-[19.5rem] shrink-0' : ''}`}>
+    <article class={`flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${p.compact ? 'w-[17.5rem] shrink-0' : ''}`}>
       <div class="relative"><Cover b={b} class="h-32 w-full" /><div class="absolute right-2 top-2"><HeartBtn kind="businessId" id={b.id} dark /></div></div>
-      <div class="space-y-1.5 p-3.5">
-        <h3 class="flex items-center gap-1 truncate text-lg font-bold">{b.name}<Show when={b.verified}><BadgeCheck size={17} class="shrink-0 fill-brand-500 text-white" aria-label="Verified" /></Show></h3>
+      <div class="flex flex-1 flex-col gap-1.5 p-3.5">
+        <h3 class="flex min-w-0 items-center gap-1 text-lg font-bold"><span class="truncate">{b.name}</span><Show when={b.verified}><BadgeCheck size={17} class="shrink-0 fill-brand-500 text-white" aria-label="Verified" /></Show></h3>
         <Stars rating={b.rating} count={b.reviewCount} class="text-base" />
         <p><OpenPill open={b.open} /></p>
         <p class="flex items-center gap-1.5 text-sm text-slate-600"><MapPin size={15} />{b.distanceKm != null ? `${b.distanceKm} km · ` : ''}{b.city ?? 'UK'}</p>
-        <div class="pt-0.5"><Chips cats={b.categories} /></div>
-        <div class="grid grid-cols-[auto_1fr] gap-2 pt-1.5">
+        <div class="pt-0.5"><Chips cats={b.categories} max={2} /></div>
+        <div class="mt-auto grid grid-cols-[auto_1fr] gap-2 pt-1.5">
           <a href={b.phone ? `tel:${b.phone}` : undefined} class={`btn btn-outline px-5 ${b.phone ? '' : 'pointer-events-none opacity-50'}`} aria-label={`Call ${b.name}`}><Phone size={17} class="fill-current" />Call</a>
           <button class="btn btn-primary" onClick={() => navigate(`/suppliers/${b.id}`)}>View Profile</button>
         </div>
@@ -103,7 +105,7 @@ export function SupplierRow(p: { b: any }) {
         <div class="flex items-center gap-2"><Show when={b.logoUrl}><BizLogo name={b.name} src={b.logoUrl} w={52} h={20} class="border border-slate-100" /></Show><Stars rating={b.rating} count={b.reviewCount} /></div>
         <p><OpenPill open={b.open} /></p>
         <p class="flex items-center gap-1 truncate text-sm text-slate-600"><MapPin size={14} class="shrink-0" />{b.distanceKm != null ? `${b.distanceKm} km · ` : ''}{b.city ?? 'UK'}</p>
-        <div class="flex items-end justify-between gap-2 pt-1"><Chips cats={b.categories} max={2} /><button class="btn btn-primary shrink-0 px-3.5 py-2" onClick={() => navigate(`/suppliers/${b.id}`)}>View <ArrowRight size={16} /></button></div>
+        <div class="flex items-center gap-2 pt-1"><div class="min-w-0 flex-1"><Chips cats={b.categories} max={1} /></div><button class="btn btn-primary shrink-0 px-3.5 py-2" onClick={() => navigate(`/suppliers/${b.id}`)}>View <ArrowRight size={16} /></button></div>
       </div>
       <div class="absolute right-1.5 top-1.5"><HeartBtn kind="businessId" id={b.id} plain /></div>
     </article>
@@ -115,12 +117,13 @@ export function ProductCard(p: { p: any; icon?: string }) {
   const x = p.p;
   return (
     <article class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
-      <div class="relative"><ProductImg src={x.imageUrls?.[0]} alt={x.name} icon={p.icon} contain class="h-28 w-full rounded-xl" /><div class="absolute right-1 top-1"><HeartBtn kind="productId" id={x.id} plain /></div></div>
+      <div class="relative"><ProductImg src={x.imageUrls?.[0]} alt={x.name} icon={p.icon} contain class="aspect-[4/3] w-full rounded-xl" /><div class="absolute right-1 top-1"><HeartBtn kind="productId" id={x.id} plain /></div></div>
       <div class="flex flex-1 flex-col gap-0.5 px-1 pb-1 pt-2">
         <h3 class="truncate text-[0.9375rem] font-bold leading-tight">{x.name}</h3>
         <p class="truncate text-xs text-slate-500">{x.subtitle}</p>
-        <div class="mt-1.5 flex items-center gap-2"><BizLogo name={x.business.name} src={x.business.logoUrl} w={46} h={24} /><div class="min-w-0"><p class="truncate text-xs font-semibold">{x.business.name}</p><p class="flex items-center gap-1.5 text-xs"><Stars rating={x.business.rating} count={x.business.reviewCount} class="!text-xs" /><Dist km={x.business.distanceKm} /></p></div></div>
-        <div class="mt-auto flex items-center justify-between gap-1 pt-2"><p class="whitespace-nowrap leading-none"><b class="text-[1rem]">{gbp(x.price)}</b> <span class="text-[0.6563rem] text-slate-500">per {x.unit}</span></p><button class="shrink-0 rounded-lg bg-brand-500 px-2 py-1.5 text-[0.6875rem] font-bold text-navy-900" onClick={() => navigate(`/products/${x.id}`)}>View Details</button></div>
+        <div class="mt-1.5 flex items-center gap-2"><BizLogo name={x.business.name} src={x.business.logoUrl} w={40} h={22} /><div class="min-w-0 flex-1"><p class="truncate text-xs font-semibold">{x.business.name}</p><p class="flex flex-wrap items-center gap-x-1.5 text-xs"><Stars rating={x.business.rating} count={x.business.reviewCount} class="!text-xs" /><Dist km={x.business.distanceKm} /></p></div></div>
+        <p class="mt-auto whitespace-nowrap pt-2 leading-none"><b class="text-[1.05rem]">{gbp(x.price)}</b> <span class="text-[0.7rem] text-slate-500">per {x.unit}</span></p>
+        <button class="mt-2 w-full rounded-lg bg-brand-500 py-2 text-[0.8125rem] font-bold text-navy-900" onClick={() => navigate(`/products/${x.id}`)}>View Details</button>
       </div>
     </article>
   );

@@ -1,28 +1,30 @@
 import { createSignal, For, Show, createResource, Suspense, batch } from 'solid-js';
-import { Search, SlidersHorizontal, MapPin, ChevronDown, ArrowRight, List, LayoutGrid, Share2, Phone, Navigation, Globe, MessageSquare, Plus, Minus, Clock, Truck, Wrench, Locate, ShieldCheck, Store, Package, Heart, ChevronRight, BadgeCheck, Box, Palette, Settings, Tag, FileText, ShoppingCart, Bell } from 'lucide-solid';
+import { Search, SlidersHorizontal, MapPin, ChevronDown, ArrowRight, List, LayoutGrid, Share2, Phone, Navigation, Globe, MessageSquare, Plus, Minus, Clock, Truck, Wrench, Locate, ShieldCheck, Store, Package, Heart, ChevronRight, BadgeCheck, Box, Palette, Settings, Tag, FileText, ShoppingCart, Bell, Ruler, Zap, Headphones } from 'lucide-solid';
 import { navigate, query, back } from '../lib/router';
 import { gbp } from '../lib/format';
 import { Empty, ErrorBox, Modal, SkeletonList, Spinner, debounced, toast, toastErr, Field } from '../lib/ui';
 import { client, origin, originQS, setOrigin, useApi, useMyLocation, user, savedIds } from './state';
 import { BellButton, TopBar } from './chrome';
-import { CAT_ICON, HeartBtn, OpenPill, ProductCard, ProductImg, Stars, SupplierCard, SupplierRow, Avatar, BizLogo, CatTile, MiniProduct, Dist, catPhoto } from './cards';
-import Logo from '../components/Logo';
+import { CAT_ICON, HeartBtn, OpenPill, ProductCard, ProductImg, Stars, SupplierCard, SupplierRow, Avatar, BizLogo, CatTile, MiniProduct, Dist, catPhoto, catIconByName } from './cards';
+import Logo from './applogo';
 import { usePaged } from './paged';
 import { EnquiryModal } from './enquire';
 import SupplierMap from './map';
 
+/** "07:00" → "7:00 AM", as the design writes opening hours. */
+const t12 = (t?: string | null) => { const m = /^(\d{1,2}):(\d{2})/.exec(t ?? ''); if (!m) return t ?? ''; const h = Number(m[1]); return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`; };
 const ArrowLeftIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>;
 
-const locate = async () => { const ok = await useMyLocation(); toast(ok ? 'Using your location' : 'Location unavailable — showing London', ok ? 'ok' : 'err'); };
+const locate = async () => { const ok = await useMyLocation(); toast(ok ? 'Using your location' : 'Location is off or not allowed — showing suppliers near London', ok ? 'ok' : 'err'); };
 
 const Hero = () => {
   const [q, setQ] = createSignal('');
   return (
-    <div class="relative overflow-hidden bg-navy-950 px-4 pb-10 pt-4 text-white safe-top">
-      <img src="/img/app/home-hero.webp" alt="" class="hero-photo pointer-events-none absolute bottom-14 right-0 h-[62%] w-[58%] object-cover object-left-top" />
+    <div class="relative overflow-hidden bg-navy-950 px-4 pb-10 pt-2 text-white safe-top">
+      <img src="/img/app/home-hero.webp" alt="" class="hero-photo pointer-events-none absolute right-0 top-0 h-[80%] w-[62%] object-cover object-[30%_15%]" />
       <div class="relative flex items-center justify-between gap-2">
-        <Logo dark size={30} />
-        <button class="flex min-w-0 items-center gap-1.5 text-left" onClick={locate} aria-label="Use my location"><MapPin class="shrink-0 fill-brand-500 text-navy-950" size={22} /><span class="truncate font-semibold">{origin().label}</span><ChevronDown size={16} class="shrink-0" /></button>
+        <Logo dark size={32} />
+        <button class="flex min-w-0 items-center gap-1.5 text-left" onClick={() => navigate('/suppliers?view=map')} aria-label="Location: open the supplier map"><MapPin class="shrink-0 fill-brand-500 text-navy-950" size={22} /><span class="truncate font-semibold">{origin().label}</span><ChevronDown size={16} class="shrink-0" /></button>
         <BellButton dark />
       </div>
       <h1 class="relative mt-5 text-[2.2rem] font-extrabold leading-[1.1]">Everything<br />you need, from <span class="whitespace-nowrap text-brand-500">local suppliers</span>.</h1>
@@ -48,8 +50,13 @@ export function Home() {
           <button onClick={() => navigate('/products')} class="flex w-[4.1rem] shrink-0 flex-col items-center gap-1.5 text-[0.8125rem] font-medium"><span class="grid h-[3.9rem] w-full place-items-center rounded-2xl bg-slate-100/80"><LayoutGrid size={28} class="fill-navy-900 text-navy-900" /></span>View All</button>
         </div>
         <section class="relative mt-5 overflow-hidden rounded-2xl bg-navy-950 text-white">
-          <img src="/img/app/promo.webp" alt="" class="absolute inset-y-0 right-0 h-full w-[50%] object-cover" style="-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%);mask-image:linear-gradient(90deg,transparent 0,#000 30%)" />
-          <div class="relative max-w-[60%] p-4"><h2 class="text-xl font-extrabold leading-tight">Find trusted electrical suppliers near you</h2><p class="mt-1.5 text-[0.8125rem] leading-snug text-slate-200">Compare products, check availability and get in touch directly.</p><button class="btn btn-primary mt-3 px-4" onClick={() => navigate('/suppliers')}>Browse Suppliers <ArrowRight size={18} /></button></div>
+          <img src="/img/app/promo.webp" alt="" class="absolute inset-y-0 right-0 h-full w-[52%] object-cover object-left" style="-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%);mask-image:linear-gradient(90deg,transparent 0,#000 30%)" />
+          <div class="relative max-w-[58%] p-4"><h2 class="text-[1.2rem] font-extrabold leading-tight">Find trusted electrical suppliers near you</h2><p class="mt-1.5 text-[0.8125rem] leading-snug text-slate-200">Compare products, check availability and get in touch directly.</p><button class="btn btn-primary mt-3 whitespace-nowrap px-3.5 text-[0.875rem]" onClick={() => navigate('/suppliers')}>Browse Suppliers <ArrowRight size={17} /></button></div>
+          <ul class="absolute bottom-3 right-3 space-y-1.5 rounded-xl bg-navy-950/75 px-2.5 py-2 text-[0.72rem] font-medium leading-none backdrop-blur-sm" aria-label="Why LITS">
+            <li class="flex items-center gap-1.5 whitespace-nowrap"><MapPin size={15} class="shrink-0 fill-brand-500 text-navy-950" />Local Suppliers</li>
+            <li class="flex items-center gap-1.5 whitespace-nowrap"><Box size={15} class="shrink-0 text-brand-500" />Real-time Availability</li>
+            <li class="flex items-center gap-1.5 whitespace-nowrap"><MessageSquare size={15} class="shrink-0 text-brand-500" />Quick Enquiries</li>
+          </ul>
         </section>
         <div class="mb-3 mt-6 flex items-center justify-between"><h2 class="text-[1.4rem] font-extrabold">Nearby Suppliers</h2><a href="#/suppliers" class="flex items-center gap-1 font-medium">View All <ChevronRight size={18} /></a></div>
         <Show when={!near.loading() || near.items().length} fallback={<SkeletonList n={1} h="h-72" />}>
@@ -84,7 +91,7 @@ export function Products() {
   const reset = () => batch(() => { setBrand(''); setMinP(''); setMaxP(''); setInStock(false); setSort('newest'); });
   return (
     <div>
-      <div class="bg-[#f7f8fa] px-4 pb-1 pt-4 safe-top"><div class="flex items-center justify-between"><Logo size={30} /><div class="flex items-center gap-2"><button class="relative grid size-11 place-items-center rounded-full text-ink" onClick={() => navigate('/enquiries')} aria-label="My enquiries"><ShoppingCart size={24} /></button><BellButton plain /></div></div>
+      <div class="bg-[#f7f8fa] px-4 pb-1 pt-2 safe-top"><div class="flex items-center justify-between"><Logo size={30} /><div class="flex items-center gap-2"><button class="relative grid size-11 place-items-center rounded-full text-ink" onClick={() => navigate('/enquiries')} aria-label="My enquiries"><ShoppingCart size={24} /></button><BellButton plain /></div></div>
         <div class="mt-3 flex items-start justify-between gap-3"><div><h1 class="text-[1.85rem] font-extrabold leading-tight">Browse Products</h1><p class="text-slate-500">Find the right products from trusted suppliers</p></div><button class="btn btn-outline shrink-0 bg-white px-3 py-2" onClick={() => navigate('/suppliers?view=map')}><MapPin size={18} /> Map View</button></div>
         <div class="relative mt-4"><Search size={20} class="absolute left-3.5 top-3.5 text-ink" /><input class="input bg-white pl-11" type="search" placeholder="Search products, suppliers or brands..." aria-label="Search products" value={search()} onInput={(e) => setSearch(e.currentTarget.value)} /></div>
         <div class="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -128,12 +135,12 @@ export function ProductDetail(p: { id: string }) {
   const [qty, setQty] = createSignal(1); const [tab, setTab] = createSignal('Overview'); const [enq, setEnq] = createSignal(false); const [more, setMore] = createSignal(false); const [img, setImg] = createSignal(0);
   const share = async (name: string) => { const url = location.href; try { if (navigator.share) await navigator.share({ title: name, url }); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch { /* cancelled */ } };
   // The four headline facts shown as tiles (design: Length, Colour, Type, Brand); falls back to whatever specs exist.
-  const SPEC_ICON: Record<string, any> = { Length: Box, Colour: Palette, Type: Settings, Brand: Tag };
+  const SPEC_ICON: Record<string, any> = { Length: Box, Colour: Palette, Type: Settings, Brand: Tag, Size: Ruler, Wattage: Zap, Power: Zap, Rating: Zap };
   const tiles = (d: any) => {
     const specs = d.specs as Record<string, string>;
     const pick = ['Length', 'Colour', 'Type'].filter((k) => specs[k]).map((k) => [k, specs[k]!] as const);
     const rest = Object.entries(specs).filter(([k]) => !pick.some(([pk]) => pk === k));
-    return [...pick, ...rest, ...(d.brand ? [['Brand', d.brand] as const] : [])].slice(0, 4);
+    return [...pick, ...(d.brand ? [['Brand', d.brand] as const] : []), ...rest].slice(0, 4);
   };
   return (
     <Suspense fallback={<SkeletonList n={3} h="h-48" />}>
@@ -141,10 +148,10 @@ export function ProductDetail(p: { id: string }) {
         <Show when={data()}>{(d) => (
           <div class="bg-[#f7f8fa] pb-6">
             <div class="relative px-4 pt-4 safe-top">
-              <div class="relative z-10 flex items-center justify-between"><button class="grid size-12 place-items-center rounded-full bg-white shadow" onClick={() => back('/products')} aria-label="Back"><ArrowLeftIcon /></button><div class="flex gap-2"><span class="rounded-full bg-white shadow"><HeartBtn kind="productId" id={d().id} plain /></span><button class="grid size-10 place-items-center rounded-full bg-white shadow" onClick={() => share(d().name)} aria-label="Share"><Share2 size={19} /></button></div></div>
-              <div class="-mt-4 flex gap-3">
-                <Show when={d().imageUrls.length > 1}><div class="mt-12 flex w-[4.5rem] shrink-0 flex-col gap-2">{d().imageUrls.map((u: string, i: number) => <button onClick={() => setImg(i)} class={`overflow-hidden rounded-xl border-2 bg-white ${img() === i ? 'border-brand-500' : 'border-transparent'}`} aria-label={`Image ${i + 1}`} aria-pressed={img() === i}><img src={u} alt="" class="h-14 w-full object-cover" /></button>)}</div></Show>
-                <ProductImg src={d().imageUrls[img()] ?? d().imageUrls[0]} alt={d().name} contain class="mt-4 aspect-[4/3] min-w-0 flex-1 !bg-transparent" />
+              <div class="absolute inset-x-4 top-4 z-10 flex items-center justify-between"><button class="grid size-12 place-items-center rounded-full bg-white shadow" onClick={() => back('/products')} aria-label="Back"><ArrowLeftIcon /></button><div class="flex gap-2"><span class="rounded-full bg-white shadow"><HeartBtn kind="productId" id={d().id} plain /></span><button class="grid size-10 place-items-center rounded-full bg-white shadow" onClick={() => share(d().name)} aria-label="Share"><Share2 size={19} /></button></div></div>
+              <div class="flex gap-3">
+                <Show when={d().imageUrls.length > 1}><div class="mt-16 flex w-[4.3rem] shrink-0 flex-col gap-2">{d().imageUrls.slice(0, 4).map((u: string, i: number) => <button onClick={() => setImg(i)} class={`overflow-hidden rounded-xl border-2 bg-white p-0.5 ${img() === i ? 'border-brand-500' : 'border-slate-200'}`} aria-label={`Image ${i + 1}`} aria-pressed={img() === i}><img src={u} alt="" class="aspect-square w-full rounded-lg object-contain" /></button>)}</div></Show>
+                <div class="mt-16 min-w-0 flex-1"><ProductImg src={d().imageUrls[img()] ?? d().imageUrls[0]} alt={d().name} contain class="block h-auto max-h-[18rem] w-full rounded-2xl" /></div>
               </div>
             </div>
             <div class="px-4">
@@ -159,10 +166,10 @@ export function ProductDetail(p: { id: string }) {
                 <Show when={d().business.coverUrl} fallback={<BizLogo name={d().business.name} src={d().business.logoUrl} w={84} h={60} class="border border-slate-100" />}><img src={d().business.coverUrl} alt="" class="h-16 w-24 shrink-0 rounded-lg object-cover" /></Show>
                 <div class="min-w-0 flex-1"><p class="flex items-center gap-2 font-bold">{d().business.name}<Show when={d().business.coverUrl && d().business.logoUrl}><BizLogo name={d().business.name} src={d().business.logoUrl} w={52} h={20} /></Show>{d().business.verified && <BadgeCheck size={18} class="fill-brand-500 text-white" />}</p><p class="flex flex-wrap items-center gap-x-1.5 text-sm"><Stars rating={d().business.rating} count={d().business.reviewCount} /> <OpenPill open={d().business.open} /></p><p class="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} />{d().business.distanceKm != null && `${d().business.distanceKm} km · `}{d().business.city}</p></div><ChevronRight size={20} />
               </button>
-              <div class="mt-3 grid grid-cols-4 gap-2 text-center">{tiles(d()).map(([k, v]) => { const I = SPEC_ICON[k] ?? Box; return <div class="rounded-xl bg-white p-2.5 shadow-sm"><I size={24} class="mx-auto" stroke-width={1.6} /><b class="mt-1 block truncate text-sm">{v}</b><span class="text-xs text-slate-500">{k}</span></div>; })}</div>
-              <div class="no-scrollbar mt-4 flex gap-5 overflow-x-auto border-b border-slate-200" role="tablist">{['Overview', 'Specifications', 'Documents', 'Related Products'].map((t) => <button role="tab" aria-selected={tab() === t} class={`shrink-0 border-b-[3px] px-1 py-3 text-[0.9375rem] font-semibold ${tab() === t ? 'border-brand-500' : 'border-transparent text-slate-500'}`} onClick={() => setTab(t)}>{t}</button>)}</div>
+              <div class="mt-3 grid grid-cols-4 gap-2 text-center">{tiles(d()).map(([k, v]) => { const I = SPEC_ICON[k] ?? Box; return <div class="flex flex-col items-center rounded-xl bg-white px-1 py-2.5 shadow-sm"><I size={24} stroke-width={1.6} /><b class="mt-1 line-clamp-2 break-words text-[0.8125rem] leading-tight">{v}</b><span class="mt-0.5 text-xs text-slate-500">{k}</span></div>; })}</div>
+              <div class="no-scrollbar mt-4 flex justify-between gap-2 overflow-x-auto border-b border-slate-200" role="tablist">{['Overview', 'Specifications', 'Documents', 'Related Products'].map((t) => <button role="tab" aria-selected={tab() === t} class={`shrink-0 whitespace-nowrap border-b-[3px] px-0.5 py-3 text-[0.8rem] font-semibold ${tab() === t ? 'border-brand-500' : 'border-transparent text-slate-500'}`} onClick={() => setTab(t)}>{t}</button>)}</div>
               <Show when={tab() === 'Overview'}><h2 class="mt-4 text-lg font-bold">Product Description</h2><p class={`mt-1 text-slate-600 ${more() ? '' : 'line-clamp-4'}`}>{d().description || 'No description provided.'}</p><Show when={(d().description?.length ?? 0) > 180}><button class="mt-1 flex items-center gap-1 font-medium text-brand-600" onClick={() => setMore(!more())}>{more() ? 'Show less' : 'Read More'} <ChevronDown size={16} class={more() ? 'rotate-180' : ''} /></button></Show></Show>
-              <Show when={tab() === 'Overview' || tab() === 'Specifications'}><h2 class="mt-5 text-lg font-bold">Specifications</h2><dl class="mt-1">{Object.entries({ ...(d().specs as Record<string, string>), Brand: d().brand, SKU: d().sku, Category: d().category }).filter(([, v]) => v).map(([k, v]) => <div class="flex justify-between border-b border-slate-200 py-2.5"><dt class="text-slate-500">{k}</dt><dd>{v}</dd></div>)}</dl></Show>
+              <Show when={tab() === 'Overview' || tab() === 'Specifications'}><h2 class="mt-5 text-lg font-bold">Specifications</h2><dl class="mt-1">{Object.entries({ ...(d().specs as Record<string, string>), Brand: d().brand, SKU: d().sku, Category: d().category }).filter(([, v]) => v).map(([k, v]) => <div class="flex justify-between gap-4 border-b border-slate-200 py-2.5"><dt class="shrink-0 text-slate-500">{k}</dt><dd class="min-w-0 break-words text-right">{v}</dd></div>)}</dl></Show>
               <Show when={tab() === 'Documents'}><Empty icon={<FileText />} title="No documents yet" text="Data sheets and certificates will appear here when the supplier uploads them." /></Show>
               <Show when={tab() === 'Related Products'}><Show when={d().related.length} fallback={<Empty title="No related products yet" />}><div class="mt-4 grid grid-cols-2 gap-3"><For each={d().related}>{(r: any) => <ProductCard p={r} />}</For></div></Show></Show>
             </div>
@@ -187,11 +194,11 @@ export function Suppliers() {
     if (dq()) u.set('q', dq()); if (cat()) u.set('category', cat());
     return `/businesses?${u}`;
   }, 10);
-  const locate = async () => { setLocBusy(true); const ok = await useMyLocation(); setLocBusy(false); toast(ok ? 'Using your location' : 'Location unavailable — showing London', ok ? 'ok' : 'err'); };
+  const locate = async () => { setLocBusy(true); const ok = await useMyLocation(); setLocBusy(false); toast(ok ? 'Using your location' : 'Location is off or not allowed — showing suppliers near London', ok ? 'ok' : 'err'); };
   const tabs = [['map', 'Suppliers Map', MapPin], ['list', 'List View', List], ['nearby', 'Nearby', Locate]] as const;
   return (
     <div class="min-h-dvh">
-      <div class="bg-navy-950 px-4 pb-3 pt-4 text-white safe-top">
+      <div class="bg-navy-950 px-4 pb-3 pt-2 text-white safe-top">
         <div class="flex items-center justify-between gap-2"><Logo dark size={28} tagline={false} /><button class="flex min-w-0 items-center gap-1.5 font-semibold" onClick={locate} aria-label="Use my location"><MapPin class="shrink-0 fill-brand-500 text-navy-950" size={22} /><span class="truncate">{origin().label}</span><ChevronDown size={16} /></button><button class="grid size-11 place-items-center rounded-full border border-white/15" onClick={() => document.getElementById('supplier-search')?.focus()} aria-label="Search"><Search size={21} /></button></div>
         <div class="mt-3 grid grid-cols-[1.2fr_1fr_1fr] gap-2" role="tablist">{tabs.map(([k, l, I]) => <button role="tab" aria-selected={view() === k} onClick={() => setView(k)} class={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-bold ${view() === k ? 'bg-brand-500 text-navy-900' : 'border border-white/10 bg-white/5'}`}><I size={18} class={view() === k && k === 'map' ? 'fill-navy-900 text-brand-500' : ''} />{l}</button>)}</div>
         <div class="mt-3 flex gap-2"><div class="relative flex-1"><Search size={20} class="absolute left-3.5 top-3.5 text-ink" /><input id="supplier-search" class="input pl-11 text-ink" type="search" placeholder="Search suppliers or products..." aria-label="Search suppliers" value={search()} onInput={(e) => setSearch(e.currentTarget.value)} /></div><button class="relative grid size-12 shrink-0 place-items-center rounded-xl border border-white/15" onClick={() => setCat('')} aria-label="Clear category filter"><SlidersHorizontal size={21} /><Show when={cat()}><span class="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-brand-500 text-[0.6875rem] font-bold text-navy-900">1</span></Show></button></div>
@@ -237,14 +244,14 @@ export function SupplierProfile(p: { id: string }) {
     <Suspense fallback={<SkeletonList n={3} h="h-48" />}>
       <Show when={!d.error} fallback={<><TopBar title="Supplier" backTo="/suppliers" /><ErrorBox error={d.error} retry={refetch} /></>}>
         <Show when={d()}>{(b) => (
-          <div class="pb-28">
+          <div class="pb-sticky">
             <div class="relative h-60 bg-gradient-to-br from-navy-800 to-navy-950"><Show when={b().coverUrl} fallback={<div class="grid h-full place-items-center"><Show when={b().logoUrl} fallback={<Store size={80} class="text-white/20" />}><img src={b().logoUrl} alt="" class="max-h-20 rounded-lg bg-white object-contain p-2" /></Show></div>}><img src={b().coverUrl} alt={`${b().name} store front`} class="size-full object-cover" /></Show>
               <div class="absolute inset-x-4 top-4 flex justify-between safe-top"><button class="grid size-12 place-items-center rounded-full bg-white shadow" onClick={() => back('/suppliers')} aria-label="Back"><ArrowLeftIcon /></button><div class="flex gap-2"><HeartBtn kind="businessId" id={b().id} dark /><button class="grid size-10 place-items-center rounded-full bg-black/40 text-white" onClick={() => share(b().name)} aria-label="Share"><Share2 size={19} /></button></div></div>
               <Show when={gallery(b()).length > 1}><span class="absolute bottom-8 right-4 rounded-lg bg-black/50 px-2 py-1 text-sm text-white">1/{gallery(b()).length}</span></Show></div>
             <div class="relative -mt-5 rounded-t-3xl bg-white px-4 pt-3">
               <div class="flex gap-3">
-                <span class="-mt-10 grid h-24 w-28 shrink-0 place-items-center overflow-hidden rounded-2xl border border-slate-100 bg-white p-2 shadow-md"><Show when={b().logoUrl} fallback={<Avatar name={b().name} size={64} />}><img src={b().logoUrl} alt={`${b().name} logo`} class="max-h-full max-w-full object-contain" /></Show></span>
-                <div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><h1 class="flex items-center gap-1.5 text-2xl font-extrabold">{b().name}{b().verified && <BadgeCheck size={22} class="shrink-0 fill-brand-500 text-white" aria-label="Verified business" />}</h1><Show when={b().distanceKm != null}><span class="flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm"><Navigation size={15} />{b().distanceKm} km</span></Show></div><Stars rating={b().rating} count={b().reviewCount} class="text-base" /><p><OpenPill open={b().open} /></p><p class="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} />{b().distanceKm != null && `${b().distanceKm} km · `}{b().city}</p></div>
+                <span class="-mt-10 grid h-[5.2rem] w-[6.2rem] shrink-0 place-items-center overflow-hidden rounded-2xl border border-slate-100 bg-white p-2 shadow-md"><Show when={b().logoUrl} fallback={<Avatar name={b().name} size={64} />}><img src={b().logoUrl} alt={`${b().name} logo`} class="max-h-full max-w-full object-contain" /></Show></span>
+                <div class="min-w-0 flex-1 space-y-0.5"><div class="flex items-start justify-between gap-2"><h1 class="flex min-w-0 items-center gap-1.5 text-[1.45rem] font-extrabold leading-tight"><span class="truncate">{b().name}</span>{b().verified && <BadgeCheck size={20} class="shrink-0 fill-brand-500 text-white" aria-label="Verified business" />}</h1><Show when={b().distanceKm != null}><span class="flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[0.8125rem]"><Navigation size={13} />{b().distanceKm} km</span></Show></div><Stars rating={b().rating} count={b().reviewCount} long /><p><OpenPill open={b().open} /></p><p class="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} class="shrink-0" /><span class="truncate">{b().distanceKm != null && `${b().distanceKm} km · `}{b().city}</span></p></div>
               </div>
               <div class="mt-4 grid grid-cols-4 gap-2 text-sm font-semibold">
                 <a href={b().phone ? `tel:${b().phone}` : undefined} class={`flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-slate-100 ${b().phone ? '' : 'pointer-events-none opacity-40'}`}><Phone size={17} class="fill-current" />Call</a>
@@ -252,16 +259,16 @@ export function SupplierProfile(p: { id: string }) {
                 <a target="_blank" rel="noopener noreferrer" href={b().website || undefined} class={`flex min-h-12 items-center justify-center gap-1 rounded-xl bg-slate-100 text-[0.8125rem] ${b().website ? '' : 'pointer-events-none opacity-40'}`}><Globe size={16} />Website</a>
                 <button class="flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-brand-500 text-navy-900" onClick={() => enquire()}><MessageSquare size={17} />Enquire</button>
               </div>
-              <div class="no-scrollbar mt-4 flex border-b border-slate-200" role="tablist">{tabsL().map((t) => <button role="tab" aria-selected={tab() === tabKey(t)} class={`flex-1 shrink-0 border-b-[3px] px-1 py-3 text-[0.9375rem] font-semibold ${tab() === tabKey(t) ? 'border-brand-500' : 'border-transparent text-slate-500'}`} onClick={() => setTab(tabKey(t))}>{t}</button>)}</div>
+              <div class="no-scrollbar mt-4 flex border-b border-slate-200" role="tablist">{tabsL().map((t) => <button role="tab" aria-selected={tab() === tabKey(t)} class={`flex-auto shrink-0 whitespace-nowrap border-b-[3px] px-1.5 py-3 text-[0.875rem] font-semibold ${tab() === tabKey(t) ? 'border-brand-500 text-ink' : 'border-transparent text-slate-500'}`} onClick={() => setTab(tabKey(t))}>{t}</button>)}</div>
               <Show when={tab() === 'Overview'}>
                 <div class="no-scrollbar -mx-4 mt-4 flex gap-2.5 overflow-x-auto px-4 text-[0.8125rem]">
-                  <div class="w-[8.4rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><Clock size={22} /><p class="mt-2 text-slate-500">Opening Hours<br />{b().openDays}<br />{b().opensAt} – {b().closesAt}</p></div>
-                  <div class="w-[9.4rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><MapPin size={22} /><p class="mt-2 text-slate-500">Address<br />{[b().addressLine, b().city, b().postcode].filter(Boolean).join(', ') || '—'}</p></div>
-                  <div class="w-[8.4rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><Truck size={22} /><p class="mt-2 text-slate-500">Services<br />{b().services.slice(0, 3).join('\n') || '—'}</p></div>
-                  <div class="w-[8.4rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><Settings size={22} /><p class="mt-2 text-slate-500">Support<br />{b().phone ?? '—'}</p></div>
+                  <div class="w-[8rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><Clock size={22} /><p class="mt-2 font-semibold text-ink">Opening Hours</p><p class="text-slate-500">{b().openDays}<br />{t12(b().opensAt)} – {t12(b().closesAt)}</p></div>
+                  <div class="w-[9rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><MapPin size={22} /><p class="mt-2 font-semibold text-ink">Address</p><p class="text-slate-500">{[b().addressLine, b().city, b().postcode].filter(Boolean).join(', ') || '—'}</p></div>
+                  <div class="w-[8rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><Truck size={22} /><p class="mt-2 font-semibold text-ink">Services</p><ul class="text-slate-500"><For each={b().services.slice(0, 3)} fallback={<li>—</li>}>{(x: string) => <li>{x}</li>}</For></ul></div>
+                  <div class="w-[8rem] shrink-0 rounded-xl border border-slate-200 bg-slate-50/60 p-3"><Headphones size={22} /><p class="mt-2 font-semibold text-ink">Support</p><ul class="text-slate-500"><li>Technical Advice</li><li>Product Sourcing</li><li>Bulk Orders</li></ul></div>
                 </div>
                 <Show when={b().categories.length}><div class="mb-2 mt-5 flex items-center justify-between"><h2 class="text-lg font-bold">Product Categories</h2><button class="flex items-center gap-0.5 text-sm font-medium" onClick={() => setTab('Products')}>View All <ChevronRight size={16} /></button></div>
-                  <div class="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4">{b().categories.map((c: string) => <button onClick={() => setTab('Products')} class="flex h-[6.6rem] w-[5.6rem] shrink-0 flex-col items-center justify-between rounded-xl bg-slate-50 p-2 text-center text-[0.8125rem]"><Show when={catPhoto(c)} fallback={<Package size={36} class="mt-3 text-slate-500" />}><img src={catPhoto(c)!} alt="" class="h-14 w-full object-contain" /></Show><span class="leading-tight">{c}</span></button>)}</div></Show>
+                  <div class="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4">{[...b().categories].sort((x: string, y: string) => Number(!catPhoto(x)) - Number(!catPhoto(y))).map((c: string) => { const I = catIconByName(c); return <button onClick={() => setTab('Products')} class="flex h-[6.6rem] w-[5.6rem] shrink-0 flex-col items-center justify-between rounded-xl bg-slate-50 p-2 text-center text-[0.8125rem]"><Show when={catPhoto(c)} fallback={<span class="grid h-14 w-full place-items-center"><I size={34} stroke-width={1.6} class="text-navy-800" /></span>}><img src={catPhoto(c)!} alt="" class="h-14 w-full object-contain" /></Show><span class="line-clamp-2 leading-tight">{c}</span></button>; })}</div></Show>
                 <section class="mt-5 rounded-2xl bg-slate-50 p-4"><h2 class="text-lg font-bold">About {b().name}</h2><p class={`mt-1 text-slate-500 ${more() ? '' : 'line-clamp-4'}`}>{b().description || b().tagline || 'No description yet.'}</p><Show when={(b().description?.length ?? 0) > 180}><button class="mt-1 flex items-center gap-1 font-medium text-brand-600" onClick={() => setMore(!more())}>{more() ? 'Show less' : 'Read More'} <ChevronDown size={16} class={more() ? 'rotate-180' : ''} /></button></Show></section>
                 <Show when={b().products.length}><div class="mb-2 mt-5 flex items-center justify-between"><h2 class="text-lg font-bold">Featured Products</h2><button class="flex items-center gap-0.5 text-sm font-medium" onClick={() => setTab('Products')}>View All <ChevronRight size={16} /></button></div><div class="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1"><For each={b().products.slice(0, 8)}>{(x: any) => <MiniProduct p={x} onAdd={() => enquire(x)} />}</For></div></Show>
               </Show>

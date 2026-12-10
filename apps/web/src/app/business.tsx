@@ -8,7 +8,7 @@ import { AreaChart, Donut } from '../lib/charts';
 import { client, user, useApi } from './state';
 import { BellButton, TopBar } from './chrome';
 import { Avatar, ProductImg, Stars, BizLogo } from './cards';
-import Logo from '../components/Logo';
+import Logo from './applogo';
 import { usePaged } from './paged';
 
 const Delta = (p: { v: number; label: string }) => <span class={`flex items-center gap-1 text-sm font-semibold ${p.v >= 0 ? 'text-green-600' : 'text-red-500'}`}>{p.v >= 0 ? '↑' : '↓'} {Math.abs(p.v)}%<span class="font-normal text-muted"> {p.label}</span></span>;

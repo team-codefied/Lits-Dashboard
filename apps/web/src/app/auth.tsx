@@ -1,7 +1,7 @@
 import { createSignal, For, Show, onMount, onCleanup } from 'solid-js';
-import { HardHat, Store, Users, Check, Mail, Lock, Eye, EyeOff, User as UserIcon, Phone, ArrowRight, ArrowLeft, ShieldCheck } from 'lucide-solid';
+import { HardHat, Store, Users, Check, ChevronRight, Mail, Lock, Eye, EyeOff, User as UserIcon, Phone, ArrowRight, ArrowLeft, ShieldCheck } from 'lucide-solid';
 import { registerSchema, loginSchema, resetPasswordSchema, type AuthTokens } from '@lits/shared';
-import Logo from '../components/Logo';
+import Logo from './applogo';
 import { navigate, query, back } from '../lib/router';
 import { ApiError } from '../lib/api';
 import { Field, Spinner, toast, errMsg } from '../lib/ui';
@@ -30,17 +30,18 @@ export function RoleSelect() {
   const [role, setRole] = createSignal<string>('TRADESPERSON');
   return (
     <DarkBg>
-      <div class="flex flex-col items-center pt-8"><Logo dark size={40} />
+      <div class="flex flex-col items-center pt-8"><Logo dark center size={40} />
         <div class="mt-6 flex gap-2" aria-hidden="true"><span class="h-1 w-14 rounded-full bg-brand-500" /><span class="h-1 w-14 rounded-full bg-white/20" /><span class="h-1 w-14 rounded-full bg-white/20" /></div>
         <h1 class="mt-5 text-4xl font-extrabold">Choose your <span class="text-brand-500">role</span></h1><p class="mt-2 text-center text-slate-300">Join the right community and get started with LITS.</p>
       </div>
       <div class="mt-6 space-y-3" role="radiogroup" aria-label="Choose your role">
         <For each={roles}>{(r) => (
           <button role="radio" aria-checked={role() === r.id} onClick={() => setRole(r.id)} class={`relative w-full overflow-hidden rounded-2xl border-2 bg-navy-950/80 p-4 text-left transition ${role() === r.id ? 'border-brand-500' : 'border-white/10'}`}>
-            <img src={`/img/app/${r.img}.webp`} alt="" class="role-photo pointer-events-none absolute inset-y-0 right-0 h-full w-[46%] object-cover" />
-            <div class="relative flex gap-3"><span class="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-500 text-navy-900"><r.icon size={26} /></span>
-              <div class="max-w-[62%]"><h2 class="text-xl font-bold">{r.title}</h2><p class="text-sm leading-snug text-slate-300">{r.text}</p>
-                <ul class="mt-2.5 grid gap-1.5 text-[0.8125rem]">{r.points.map((p) => <li class="flex items-center gap-2 whitespace-nowrap"><span class="grid size-4 shrink-0 place-items-center rounded-full bg-brand-500 text-navy-900"><Check size={11} stroke-width={4} /></span>{p}</li>)}</ul></div></div>
+            <img src={`/img/app/${r.img}.webp`} alt="" class="role-photo pointer-events-none absolute inset-y-0 right-0 h-full w-[40%] object-cover" />
+            <div class="relative flex gap-3 pr-[35%]"><span class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-500 text-navy-900"><r.icon size={24} /></span>
+              <div class="min-w-0 flex-1"><h2 class="text-xl font-bold">{r.title}</h2><p class="text-[0.8125rem] leading-snug text-slate-300">{r.text}</p>
+                <ul class="mt-2.5 grid gap-1.5 text-[0.78rem] leading-tight">{r.points.map((p) => <li class="flex items-start gap-2"><span class="mt-px grid size-4 shrink-0 place-items-center rounded-full bg-brand-500 text-navy-900"><Check size={11} stroke-width={4} /></span>{p}</li>)}</ul></div></div>
+            <span class={`absolute right-3.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full border backdrop-blur-sm ${role() === r.id ? 'border-brand-500 bg-brand-500 text-navy-900' : 'border-white/25 bg-navy-950/60 text-white'}`} aria-hidden="true"><ChevronRight size={20} /></span>
           </button>
         )}</For>
       </div>
@@ -149,7 +150,7 @@ export function Verify() {
   return (
     <div class="mx-auto min-h-dvh max-w-[480px] bg-white px-5 pb-10 safe-top">
       <button class="mt-4 grid size-11 place-items-center rounded-full hover:bg-slate-100" onClick={() => back('/role')} aria-label="Back"><ArrowLeft /></button>
-      <div class="mt-2 flex justify-center"><Logo size={44} /></div>
+      <div class="mt-2 flex justify-center"><Logo center size={44} /></div>
       <img src="/img/app/verify-mail.webp" alt="" class="mx-auto my-4 h-36 w-auto" />
       <h1 class="text-center text-3xl font-extrabold">Verify your email</h1>
       <p class="mt-2 text-center text-slate-600">We've sent a 6-digit code to<br /><b>{email()}</b></p>
@@ -190,7 +191,7 @@ export function Login() {
   return (
     <DarkBg>
       <div class="relative -mx-5 flex flex-col items-center px-5 pb-8 pt-12"><img src="/img/app/login-hero.webp" alt="" class="pointer-events-none absolute inset-x-0 bottom-0 h-[78%] w-full object-cover object-top opacity-90" /><div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-navy-950 via-navy-950/30 to-navy-950/80" />
-        <Logo dark size={56} class="relative" /><div class="h-36" /><h1 class="relative text-3xl font-extrabold">Welcome Back</h1><p class="relative mt-1 text-slate-200">Sign in to continue to LITS</p></div>
+        <Logo dark center size={56} class="relative" /><div class="h-36" /><h1 class="relative text-3xl font-extrabold">Welcome Back</h1><p class="relative mt-1 text-slate-200">Sign in to continue to LITS</p></div>
       <form onSubmit={submit} class="-mx-5 flex-1 space-y-3 rounded-t-3xl bg-white px-5 pb-8 pt-6 text-ink" novalidate>
         <div class="relative"><Mail size={18} class="absolute left-3.5 top-3.5 text-slate-400" /><input class="input pl-10" type="email" placeholder="Email address" aria-label="Email address" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} autocomplete="email" inputmode="email" /></div>
         <PwInput value={pw()} onInput={setPw} />

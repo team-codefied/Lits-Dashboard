@@ -1,6 +1,6 @@
 import { For } from 'solid-js';
 import { Search, BookOpen, Lightbulb, Headphones, Users, ArrowRight, Clock, PlayCircle, Play, FileText, MessageSquareMore, Download, BookOpenText } from 'lucide-solid';
-import Logo from '../components/Logo';
+import Logo from './applogo';
 
 import { toast } from '../lib/ui';
 import { BellButton } from './chrome';
