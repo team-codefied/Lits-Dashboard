@@ -6,7 +6,8 @@ import { Shell } from './chrome';
 import { Forgot, Login, Register, RoleSelect, Splash, Verify } from './auth';
 import { Home, ProductDetail, Products, Saved, SupplierProfile, Suppliers } from './buyer';
 import { EnquiryDetail, Enquiries, Notifications, Orders, Profile } from './shared';
-import { Analytics, BusinessProfile, Dashboard, MyProducts } from './business';
+import { BusinessProfile, Dashboard, MyProducts } from './business';
+import { Analytics } from './analytics';
 import { Learn } from './learn';
 
 const AUTH_PAGES = ['/splash', '/role', '/register', '/verify', '/login', '/forgot'];

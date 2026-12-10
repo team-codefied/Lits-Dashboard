@@ -133,6 +133,10 @@ export function Products() {
 export function ProductDetail(p: { id: string }) {
   const [data, { refetch }] = createResource(() => p.id, (id) => client.get(`/products/${id}?${originQS()}`));
   const [qty, setQty] = createSignal(1); const [tab, setTab] = createSignal('Overview'); const [enq, setEnq] = createSignal(false); const [more, setMore] = createSignal(false); const [img, setImg] = createSignal(0);
+  // The product photos sit on their own light backdrop; tint the gallery area with that colour so the photo blends
+  // into the page (as in the design) instead of showing as a grey box.
+  const [tint, setTint] = createSignal<string | null>(null);
+  const sample = (el: HTMLImageElement) => { try { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d')!; g.drawImage(el, 2, 2, 1, 1, 0, 0, 1, 1); const [r, gg, b] = g.getImageData(0, 0, 1, 1).data; setTint(`rgb(${r},${gg},${b})`); } catch { setTint(null); } };
   const share = async (name: string) => { const url = location.href; try { if (navigator.share) await navigator.share({ title: name, url }); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch { /* cancelled */ } };
   // The four headline facts shown as tiles (design: Length, Colour, Type, Brand); falls back to whatever specs exist.
   const SPEC_ICON: Record<string, any> = { Length: Box, Colour: Palette, Type: Settings, Brand: Tag, Size: Ruler, Wattage: Zap, Power: Zap, Rating: Zap };
@@ -147,11 +151,11 @@ export function ProductDetail(p: { id: string }) {
       <Show when={!data.error} fallback={<><TopBar title="Product" backTo="/products" /><ErrorBox error={data.error} retry={refetch} /></>}>
         <Show when={data()}>{(d) => (
           <div class="bg-[#f7f8fa] pb-6">
-            <div class="relative px-4 pt-4 safe-top">
+            <div class="relative px-4 pb-3 pt-4 safe-top" style={{ background: tint() ? `linear-gradient(${tint()} 0, ${tint()} 82%, #f7f8fa 100%)` : undefined }}>
               <div class="absolute inset-x-4 top-4 z-10 flex items-center justify-between"><button class="grid size-12 place-items-center rounded-full bg-white shadow" onClick={() => back('/products')} aria-label="Back"><ArrowLeftIcon /></button><div class="flex gap-2"><span class="rounded-full bg-white shadow"><HeartBtn kind="productId" id={d().id} plain /></span><button class="grid size-10 place-items-center rounded-full bg-white shadow" onClick={() => share(d().name)} aria-label="Share"><Share2 size={19} /></button></div></div>
               <div class="flex gap-3">
                 <Show when={d().imageUrls.length > 1}><div class="mt-16 flex w-[4.3rem] shrink-0 flex-col gap-2">{d().imageUrls.slice(0, 4).map((u: string, i: number) => <button onClick={() => setImg(i)} class={`overflow-hidden rounded-xl border-2 bg-white p-0.5 ${img() === i ? 'border-brand-500' : 'border-slate-200'}`} aria-label={`Image ${i + 1}`} aria-pressed={img() === i}><img src={u} alt="" class="aspect-square w-full rounded-lg object-contain" /></button>)}</div></Show>
-                <div class="mt-16 min-w-0 flex-1"><ProductImg src={d().imageUrls[img()] ?? d().imageUrls[0]} alt={d().name} contain class="block h-auto max-h-[18rem] w-full rounded-2xl" /></div>
+                <div class="mt-16 min-w-0 flex-1"><Show when={d().imageUrls.length} fallback={<ProductImg alt={d().name} class="aspect-[4/3] w-full rounded-2xl" />}><img src={d().imageUrls[img()] ?? d().imageUrls[0]} alt={d().name} onLoad={(e) => sample(e.currentTarget)} class="photo-feather block h-auto max-h-[18rem] w-full object-contain" /></Show></div>
               </div>
             </div>
             <div class="px-4">

@@ -140,6 +140,43 @@ const q = await prisma.quotation.findFirstOrThrow({ where: { enquiryId: done.id 
 await prisma.order.create({ data: { enquiryId: done.id, quotationId: q.id, buyerId: john.id, businessId: bizByName['Edmundson Electrical']!.id, total: 280, status: 'PROCESSING', createdAt: ago(23) } });
 await mk(john.id, bizByName['Toolstation']!, 'Toolstation', 0, 'CLOSED', 48, 'Do you stock the 18V drill?', 'We will source from another supplier.');
 
+// Demo history for Rexel UK (60 days of enquiries, quotes and orders from trade buyers around the UK), so the
+// supplier dashboard and analytics have something to show. Deterministic, so every reseed gives the same numbers.
+{
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const buyers = await Promise.all(([
+    ['BuildPro Ltd', 'London'], ['CityBuild', 'London'], ['Contractors Direct', 'Manchester'], ['Wilson Electrical', 'Birmingham'],
+    ['Raza Builders', 'Leeds'], ['Clark Installations', 'London'], ['Northern Sparks', 'Manchester'], ['Midlands Fit-Out', 'Birmingham'],
+    ['Avon Electrical', 'Bristol'], ['Clyde Contracts', 'Glasgow'],
+  ] as const).map(([name, city], i) => mkUser(`buyer${i + 1}@lits.test`, name, 'TRADESPERSON', { city })));
+  const rexelProducts = productIds['Rexel UK']!;
+  const weights = [0.38, 0.29, 0.22, 0.11]; // the first four products get most of the interest
+  const pickProduct = () => { let r = rnd(), i = 0; while (i < weights.length - 1 && r > weights[i]!) { r -= weights[i]!; i++; } return rexelProducts[i % rexelProducts.length]!; };
+  for (let d = 59; d >= 0; d--) {
+    const n = Math.round(2 + (59 - d) / 40 + rnd() * 2); // gently rising, ~3 a day to ~4.5 a day
+    for (let k = 0; k < n; k++) {
+      const hrs = d * 24 + 6 + rnd() * 16;
+      const buyer = buyers[Math.floor(rnd() ** 1.5 * buyers.length)]!; // earlier buyers (mostly London) enquire more
+      const pid = pickProduct();
+      const p = await prisma.product.findUniqueOrThrow({ where: { id: pid }, select: { name: true, price: true } });
+      const roll = rnd();
+      const status = d < 2 ? (roll < 0.4 ? 'IN_PROGRESS' : roll < 0.75 ? 'REPLIED' : 'COMPLETED') : roll < 0.3 ? 'REPLIED' : roll < 0.55 ? 'COMPLETED' : roll < 0.8 ? 'CLOSED' : 'IN_PROGRESS';
+      const qty = 2 + Math.floor(rnd() * 7);
+      const e = await prisma.enquiry.create({ data: { customerId: buyer.id, businessId: rexel.id, subject: p.name, status, createdAt: ago(hrs), items: { create: { productId: pid, quantity: qty } },
+        messages: { create: [{ senderId: buyer.id, body: `Hi, can you quote for ${qty} × ${p.name}?`, createdAt: ago(hrs) }, { senderId: rexel.ownerId, body: 'Thanks, quote to follow shortly.', createdAt: ago(hrs - 1) }] } } });
+      if (status === 'REPLIED' || status === 'COMPLETED') {
+        const amount = Math.round(Number(p.price) * qty * (0.9 + rnd() * 0.1) * 100) / 100;
+        const quote = await prisma.quotation.create({ data: { enquiryId: e.id, amount, note: 'Includes next-day delivery', status: status === 'COMPLETED' ? 'ACCEPTED' : 'SENT', createdAt: ago(hrs - 2) } });
+        if (status === 'COMPLETED') {
+          const age = hrs - 6, s = rnd();
+          const ost = age < 48 ? 'PROCESSING' : s < 0.12 ? 'CANCELLED' : age < 120 ? 'SHIPPED' : 'DELIVERED';
+          await prisma.order.create({ data: { enquiryId: e.id, quotationId: quote.id, buyerId: buyer.id, businessId: rexel.id, total: amount, status: ost, createdAt: ago(age) } });
+        }
+      }
+    }
+  }
+}
+
 for (const [name, r, txt] of [['Rexel UK', 5, 'Great stock and helpful counter staff.'], ['City Electrical Wholesale', 5, 'Always the best prices in Camden.']] as const) {
   await prisma.review.create({ data: { businessId: bizByName[name]!.id, authorId: sarah.id, rating: r, body: txt } });
 }

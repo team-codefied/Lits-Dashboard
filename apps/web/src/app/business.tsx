@@ -51,34 +51,6 @@ export function Dashboard() {
   );
 }
 
-export function Analytics() {
-  const [days, setDays] = createSignal(30);
-  const [a, { refetch }] = createResource(days, (d) => client.get(`/business/analytics?days=${d}`));
-  const [sec, setSec] = createSignal('Overview');
-  const go = (t: string) => { setSec(t); document.getElementById(`an-${t.toLowerCase()}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  const COL: Record<string, string> = { NEW: '#fdb913', IN_PROGRESS: '#3b82f6', REPLIED: '#22c55e', COMPLETED: '#a855f7', CLOSED: '#cbd5e1', PROCESSING: '#fdb913', SHIPPED: '#3b82f6', DELIVERED: '#22c55e', CANCELLED: '#ef4444' };
-  return (
-    <div><TopBar title="Analytics" subtitle="Track your business performance" backTo="/dashboard" right={<label class="relative"><Calendar size={16} class="pointer-events-none absolute left-3 top-3.5" /><span class="sr-only">Period</span><select class="input w-auto pl-9 py-2 font-semibold" value={days()} onChange={(e) => setDays(Number(e.currentTarget.value))}><option value="7">Last 7 Days</option><option value="30">Last 30 Days</option><option value="90">Last 90 Days</option></select></label>} />
-      <Show when={!a.error} fallback={<ErrorBox error={a.error} retry={refetch} />}>
-        <Show when={a()} fallback={<SkeletonList n={4} h="h-40" />}>
-          <div class="space-y-3 p-4">
-            <div class="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4" role="tablist">{['Overview', 'Enquiries', 'Orders', 'Products'].map((t) => <button role="tab" aria-selected={sec() === t} onClick={() => go(t)} class={`shrink-0 rounded-xl px-5 py-2.5 text-[0.9375rem] font-medium ${sec() === t ? 'bg-brand-100' : 'text-slate-500'}`}>{t}</button>)}</div>
-            <div id="an-overview" class="scroll-mt-24"><Kpis a={a()} label="vs previous period" /></div>
-            <section id="an-enquiries" class="card scroll-mt-24 p-4"><h2 class="font-extrabold">Enquiries Trend</h2><AreaChart data={a().trend.map((t: any) => ({ label: new Date(t.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), value: t.count }))} /></section>
-            <div class="grid grid-cols-[1.5fr_1fr] gap-3">
-              <section class="card min-w-0 p-3.5"><h2 class="mb-3 font-extrabold">Enquiry Status</h2><Show when={a().enquiryStatus.length} fallback={<p class="text-sm text-muted">No enquiries in this period.</p>}><Donut segments={a().enquiryStatus.map((s: any) => ({ label: STATUS_LABEL[s.status], value: s.count, color: COL[s.status] }))} /></Show></section>
-              <section class="card flex min-w-0 flex-col items-center p-3.5 text-center"><h2 class="self-start font-extrabold">Conversion Rate</h2>
-                <svg viewBox="0 0 100 100" class="mt-2 size-28" role="img" aria-label={`${a().conversionRate}% of enquiries became orders`}><circle cx="50" cy="50" r="42" fill="none" stroke="#eef0f3" stroke-width="8" /><circle cx="50" cy="50" r="42" fill="none" stroke="#22c55e" stroke-width="8" stroke-linecap="round" stroke-dasharray={`${(Math.min(100, a().conversionRate) / 100) * 264} 264`} transform="rotate(-90 50 50)" /><text x="50" y="50" text-anchor="middle" font-size="20" font-weight="800" fill="#011223">{a().conversionRate}%</text><text x="50" y="66" text-anchor="middle" font-size="8.5" fill="#64748b">Enquiry to Order</text></svg></section>
-            </div>
-            <section id="an-products" class="card scroll-mt-24 p-4"><h2 class="mb-3 font-extrabold">Top Products by Enquiries</h2><Show when={a().topProducts.length} fallback={<p class="text-sm text-muted">No product enquiries yet.</p>}>{(() => { const max = Math.max(...a().topProducts.map((t: any) => t.enquiries)); return <ul class="space-y-3"><For each={a().topProducts}>{(t: any, i) => <li class="flex items-center gap-3"><span class={`grid size-7 place-items-center rounded-full text-xs font-bold text-white ${['bg-brand-500', 'bg-slate-400', 'bg-orange-400', 'bg-slate-300'][i()] ?? 'bg-slate-300'}`}>{i() + 1}</span><ProductImg src={t.imageUrl} alt="" contain class="size-11 shrink-0 rounded-lg" /><div class="min-w-0 flex-1"><div class="flex justify-between text-sm"><b class="truncate">{t.name}</b><span class="text-muted">{t.enquiries}</span></div><div class="mt-1 h-2 rounded-full bg-slate-100"><div class={`h-2 rounded-full ${['bg-brand-500', 'bg-blue-500', 'bg-green-500', 'bg-purple-500'][i()] ?? 'bg-slate-400'}`} style={{ width: `${(t.enquiries / max) * 100}%` }} /></div></div></li>}</For></ul>; })()}</Show></section>
-            <section id="an-orders" class="card scroll-mt-24 p-4"><h2 class="mb-3 font-extrabold">Order Status</h2><Show when={a().orderStatus.length} fallback={<p class="text-sm text-muted">No orders in this period.</p>}><Donut segments={a().orderStatus.map((s: any) => ({ label: STATUS_LABEL[s.status], value: s.count, color: COL[s.status] }))} /></Show></section>
-          </div>
-        </Show>
-      </Show>
-    </div>
-  );
-}
-
 type PForm = { id?: string; name: string; subtitle: string; description: string; sku: string; brand: string; categoryId: string; price: string; unit: string; stock: string; imageUrls: string[]; featured: boolean; specs: string };
 const blank: PForm = { name: '', subtitle: '', description: '', sku: '', brand: '', categoryId: '', price: '', unit: 'piece', stock: '0', imageUrls: [], featured: false, specs: '' };
 
