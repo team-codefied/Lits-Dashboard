@@ -78,6 +78,23 @@ export async function adminRoutes(app: FastifyInstance) {
     return { ok: true, status };
   });
 
+  // Permanently delete an account and everything it owns (business, products, enquiries, messages, orders, files).
+  app.delete('/admin/users/:id', async (req) => {
+    const { id } = req.params as { id: string };
+    if (id === req.me.id) throw forbidden('You cannot delete your own account');
+    const u = await prisma.user.findUnique({ where: { id }, include: { business: { select: { id: true } } } });
+    if (!u) throw notFound('User not found');
+    if (u.role === 'ADMIN') throw forbidden('Admin accounts cannot be deleted here');
+    await prisma.$transaction([
+      // Orders and messages reference users without cascading deletes, so clear them first.
+      prisma.order.deleteMany({ where: { OR: [{ buyerId: id }, ...(u.business ? [{ businessId: u.business.id }] : [])] } }),
+      prisma.enquiryMessage.deleteMany({ where: { senderId: id } }),
+      prisma.user.delete({ where: { id } }),
+    ]);
+    await audit(req.me.id, 'user.delete', 'User', id, { email: u.email, role: u.role });
+    return { ok: true };
+  });
+
   /* ---- Verification ---- */
   app.get('/admin/verifications', async (req) => {
     const q = parse(pg.extend({ status: z.enum(['PENDING', 'UNDER_REVIEW', 'VERIFIED', 'REJECTED', 'RESUBMISSION']).optional() }), req.query);

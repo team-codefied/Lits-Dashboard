@@ -287,3 +287,27 @@ describe('Website pre-registration', () => {
     expect(await prisma.preRegistration.count({ where: { email: 'hello@example.com' } })).toBe(1);
   });
 });
+
+describe('Admin can delete users', () => {
+  it('deletes a buyer with enquiries and orders, and protects admins and self', async () => {
+    const admin = await login('admin@lits.test');
+    const buyer = await prisma.user.findFirstOrThrow({ where: { email: 'customer@lits.test' } });
+    expect(await prisma.order.count({ where: { buyerId: buyer.id } })).toBeGreaterThan(0);
+    expect((await call('DELETE', `/admin/users/${buyer.id}`, await login('customer@lits.test'))).status).toBe(403);
+    expect((await call('DELETE', `/admin/users/${buyer.id}`, admin)).status).toBe(200);
+    expect(await prisma.user.count({ where: { id: buyer.id } })).toBe(0);
+    expect(await prisma.order.count({ where: { buyerId: buyer.id } })).toBe(0);
+    expect(await prisma.enquiry.count({ where: { customerId: buyer.id } })).toBe(0);
+    expect((await call('DELETE', `/admin/users/${buyer.id}`, admin)).status).toBe(404);
+    const adminRow = await prisma.user.findFirstOrThrow({ where: { email: 'admin@lits.test' } });
+    expect((await call('DELETE', `/admin/users/${adminRow.id}`, admin)).status).toBe(403);
+  });
+  it('deletes a supplier together with its business, products, orders and enquiries', async () => {
+    const admin = await login('admin@lits.test');
+    const sup = await prisma.user.findFirstOrThrow({ where: { email: 'rexel@lits.test' }, include: { business: true } });
+    expect((await call('DELETE', `/admin/users/${sup.id}`, admin)).status).toBe(200);
+    expect(await prisma.business.count({ where: { id: sup.business!.id } })).toBe(0);
+    expect(await prisma.product.count({ where: { businessId: sup.business!.id } })).toBe(0);
+    expect(await prisma.order.count({ where: { businessId: sup.business!.id } })).toBe(0);
+  });
+});

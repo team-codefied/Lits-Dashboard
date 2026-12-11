@@ -69,7 +69,8 @@ const Stat = (p: { label: string; value: string; delta?: number; sub?: string })
 export function Users() {
   const [role, setRole] = createSignal(''), [status, setStatus] = createSignal('');
   const L = useList('/admin/users', () => ({ role: role(), status: status() }));
-  const [target, setTarget] = createSignal<any>(null);
+  const [target, setTarget] = createSignal<any>(null), [delTarget, setDelTarget] = createSignal<any>(null);
+  async function deleteUser(u: any) { try { await client.del(`/admin/users/${u.id}`); toast(`${u.name} deleted`); L.refetch(); } catch (e) { toastErr(e); } }
   async function setUserStatus(u: any, st: string) { try { await client.patch(`/admin/users/${u.id}`, { status: st }); toast(`${u.name} ${st === 'ACTIVE' ? 'reactivated' : 'blocked'}`); L.refetch(); } catch (e) { toastErr(e); } }
   return (
     <>
@@ -83,11 +84,12 @@ export function Users() {
             <tr><Td><Person name={u.name} sub={u.email} /></Td><Td><Chip>{ROLE_LABEL[u.role]}</Chip></Td><Td><StatusPill status={u.status} /></Td>
               <Td>{u.business ? <span>{u.business.name}<Show when={u.business.verification === 'VERIFIED'}><ShieldCheck size={14} class="ml-1 inline text-green-600" /></Show></span> : <span class="text-slate-400">—</span>}</Td>
               <Td class="whitespace-nowrap text-slate-500">{dateShort(u.createdAt)}</Td>
-              <Td class="text-right"><Show when={u.role !== 'ADMIN'}>{u.status === 'BLOCKED' || u.status === 'SUSPENDED' ? <Btn kind="ok" onClick={() => setUserStatus(u, 'ACTIVE')}>Unblock</Btn> : <Btn kind="bad" onClick={() => setTarget(u)}>Block</Btn>}</Show></Td></tr>
+              <Td class="text-right"><Show when={u.role !== 'ADMIN'}><div class="flex justify-end gap-2">{u.status === 'BLOCKED' || u.status === 'SUSPENDED' ? <Btn kind="ok" onClick={() => setUserStatus(u, 'ACTIVE')}>Unblock</Btn> : <Btn kind="bad" onClick={() => setTarget(u)}>Block</Btn>}<Btn kind="bad" onClick={() => setDelTarget(u)}>Delete</Btn></div></Show></Td></tr>
           )}</For>} />
         <Pager page={L.page()} pageSize={L.pageSize} total={L.data()?.total ?? 0} onPage={L.setPage} />
       </Panel>
       <Confirm open={!!target()} title="Block this user?" text={`${target()?.name} will be signed out everywhere and unable to log in until unblocked.`} confirmLabel="Block user" danger onConfirm={() => setUserStatus(target(), 'BLOCKED')} onClose={() => setTarget(null)} />
+      <Confirm open={!!delTarget()} title="Delete this user permanently?" text={`${delTarget()?.name} (${delTarget()?.email}) and everything linked to the account (business, products, enquiries, messages, orders and uploaded files) will be deleted. This cannot be undone.`} confirmLabel="Delete permanently" danger onConfirm={() => deleteUser(delTarget())} onClose={() => setDelTarget(null)} />
     </>
   );
 }
