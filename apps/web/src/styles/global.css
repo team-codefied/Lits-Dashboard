@@ -46,6 +46,8 @@
 /* Room for the status bar / gesture bar, added on top of the element's own padding (a transparent border, so it never
    replaces pt-4 etc.; the background still paints under it). */
 .safe-top { border-top: env(safe-area-inset-top, 0px) solid transparent; }
+/* The shell's back row already clears the status bar, so headers beneath it must not add the inset twice. */
+.has-back-row .safe-top { border-top-width: 0; }
 .safe-bottom { border-bottom: env(safe-area-inset-bottom, 0px) solid transparent; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

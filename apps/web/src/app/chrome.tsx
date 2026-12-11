@@ -1,7 +1,7 @@
 import { For, Show, type JSX } from 'solid-js';
 import { Home, LayoutGrid, Store, MessageSquare, Heart, User, BarChart3, Package, FileText, Bell, ArrowLeft, ChevronRight } from 'lucide-solid';
-import { navigate, pathOnly, back } from '../lib/router';
-import { enqBadge, unread, user } from './state';
+import { match, navigate, pathOnly, back } from '../lib/router';
+import { enqBadge, isBusinessUser, unread, user } from './state';
 
 type Tab = { to: string; label: string; icon: any; badge?: () => number };
 const buyerTabs = (): Tab[] => [
@@ -36,10 +36,24 @@ export function BottomNav() {
   );
 }
 
+/** Round back button used on every screen (white or dark backgrounds). */
+export function BackButton(props: { to?: string; dark?: boolean; class?: string }) {
+  return (
+    <button onClick={() => back(props.to ?? '/')} class={`grid size-11 shrink-0 place-items-center rounded-full ${props.dark ? 'bg-white/10 text-white hover:bg-white/20' : 'text-ink hover:bg-slate-100'} ${props.class ?? ''}`} aria-label="Go back"><ArrowLeft size={22} /></button>
+  );
+}
+
+// Screens whose own header has no back arrow get one from the shell. TopBar screens (and the two home screens) are handled elsewhere.
+const NO_ROW = ['/home', '/dashboard'];
+const showRow = () => { const p = pathOnly(); return !NO_ROW.includes(p) && !!(p === '/products' || p === '/profile'); };
+
 export function Shell(props: { children: JSX.Element; nav?: boolean }) {
   return (
     <div class="min-h-dvh bg-slate-200/60">
-      <div class={`relative mx-auto min-h-dvh max-w-[480px] bg-white shadow-xl ${props.nav !== false ? 'pb-nav' : ''}`}>{props.children}</div>
+      <div class={`relative mx-auto min-h-dvh max-w-[480px] overflow-x-hidden bg-white shadow-xl break-words ${props.nav !== false ? 'pb-nav' : ''}`}>
+        <Show when={showRow()}><div class="flex items-center bg-[#f7f8fa] px-2 pt-2 safe-top"><BackButton to={isBusinessUser() ? '/dashboard' : '/home'} /></div></Show>
+        <div class={showRow() ? 'has-back-row' : ''}>{props.children}</div>
+      </div>
       <Show when={props.nav !== false}><BottomNav /></Show>
     </div>
   );
@@ -54,10 +68,10 @@ export function BellButton(props: { dark?: boolean; plain?: boolean }) {
   );
 }
 
-export function TopBar(props: { title: string; subtitle?: string; backTo?: string; right?: JSX.Element; dark?: boolean }) {
+export function TopBar(props: { title: string; subtitle?: string; backTo?: string; right?: JSX.Element; dark?: boolean; noBack?: boolean }) {
   return (
     <header class={`sticky top-0 z-30 flex items-center gap-3 px-4 pb-3 pt-4 safe-top ${props.dark ? 'bg-navy-900 text-white' : 'bg-white/95 backdrop-blur'}`}>
-      <Show when={props.backTo !== undefined}><button onClick={() => back(props.backTo)} class={`grid size-11 place-items-center rounded-full ${props.dark ? 'hover:bg-white/10' : 'hover:bg-slate-100'}`} aria-label="Go back"><ArrowLeft size={22} /></button></Show>
+      <Show when={!props.noBack}><BackButton to={props.backTo ?? '/'} dark={props.dark} /></Show>
       <div class="min-w-0 flex-1"><h1 class="truncate text-2xl font-extrabold leading-tight">{props.title}</h1><Show when={props.subtitle}><p class={`line-clamp-2 text-sm leading-snug ${props.dark ? 'text-slate-300' : 'text-muted'}`}>{props.subtitle}</p></Show></div>
       {props.right}
     </header>

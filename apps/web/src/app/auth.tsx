@@ -2,6 +2,7 @@ import { createSignal, For, Show, onMount, onCleanup } from 'solid-js';
 import { HardHat, Store, Users, Check, ChevronRight, Mail, Lock, Eye, EyeOff, User as UserIcon, Phone, ArrowRight, ArrowLeft, ShieldCheck } from 'lucide-solid';
 import { registerSchema, loginSchema, resetPasswordSchema, type AuthTokens } from '@lits/shared';
 import Logo from './applogo';
+import { BackButton } from './chrome';
 import { navigate, query, back } from '../lib/router';
 import { ApiError } from '../lib/api';
 import { Field, Spinner, toast, errMsg } from '../lib/ui';
@@ -13,8 +14,8 @@ const roles = [
   { id: 'CUSTOMER', title: 'Customer', icon: Users, text: 'Browse products and find trusted suppliers.', points: ['Discover local suppliers', 'View products and pricing', 'Compare options', 'Contact suppliers easily'], img: 'role-customer' },
 ] as const;
 
-const DarkBg = (p: { children: any }) => (
-  <div class="relative min-h-dvh overflow-hidden bg-navy-950 text-white"><img src="/img/app/warehouse-bg.webp" alt="" class="pointer-events-none absolute inset-0 size-full object-cover opacity-45" /><div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-navy-950/70 via-navy-950/55 to-navy-950/90" /><div class="relative mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 safe-top safe-bottom">{p.children}</div></div>
+const DarkBg = (p: { children: any; backTo?: string }) => (
+  <div class="relative min-h-dvh overflow-hidden bg-navy-950 text-white"><img src="/img/app/warehouse-bg.webp" alt="" class="pointer-events-none absolute inset-0 size-full object-cover opacity-45" /><div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-navy-950/70 via-navy-950/55 to-navy-950/90" /><div class="relative mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 safe-top safe-bottom">{p.backTo && <BackButton dark to={p.backTo} class="absolute left-3 top-3 z-20" />}{p.children}</div></div>
 );
 
 export function Splash() {
@@ -188,7 +189,7 @@ export function Login() {
     } finally { setBusy(false); }
   }
   return (
-    <DarkBg>
+    <DarkBg backTo="/role">
       <div class="relative -mx-5 flex flex-col items-center px-5 pb-8 pt-12"><img src="/img/app/login-hero.webp" alt="" class="pointer-events-none absolute inset-x-0 bottom-0 h-[78%] w-full object-cover object-top opacity-90" /><div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-navy-950 via-navy-950/30 to-navy-950/80" />
         <Logo dark center size={56} class="relative" /><div class="h-36" /><h1 class="relative text-3xl font-extrabold">Welcome Back</h1><p class="relative mt-1 text-slate-200">Sign in to continue to LITS</p></div>
       <form onSubmit={submit} class="-mx-5 flex-1 space-y-3 rounded-t-3xl bg-white px-5 pb-8 pt-6 text-ink" novalidate>

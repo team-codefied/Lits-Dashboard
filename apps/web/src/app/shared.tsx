@@ -5,7 +5,7 @@ import { navigate, back } from '../lib/router';
 import { ago, gbp, dateShort, ROLE_LABEL, STATUS_LABEL } from '../lib/format';
 import { Confirm, Empty, ErrorBox, Field, Modal, SkeletonList, Spinner, StatusPill, debounced, toast, toastErr } from '../lib/ui';
 import { client, refreshBadges, setUnread, unread, user, isBusinessUser, useApi } from './state';
-import { BellButton, Row, TopBar } from './chrome';
+import { BackButton, BellButton, Row, TopBar } from './chrome';
 
 /** Read-only preference row (the app has one language and currency today). */
 const Info = (p: { icon: any; title: string; value: string }) => <div class="flex min-h-14 items-center gap-3 border-b border-line py-3 last:border-0"><span class="grid size-10 place-items-center rounded-xl bg-slate-50 text-ink"><p.icon size={20} /></span><span class="flex-1"><span class="block font-semibold">{p.title}</span><span class="block text-sm text-muted">{p.value}</span></span></div>;
@@ -32,7 +32,7 @@ export function Enquiries() {
   };
   return (
     <div>
-      <header class={`px-4 pb-3 pt-4 safe-top ${light() ? 'bg-[#f7f8fa]' : 'bg-navy-950 text-white'}`}>
+      <header class={`px-4 pb-3 pt-2 safe-top ${light() ? 'bg-[#f7f8fa]' : 'bg-navy-950 text-white'}`}><BackButton dark={!light()} to={isBusinessUser() ? '/dashboard' : '/home'} class="-ml-2 mb-1" />
         <div class="flex items-start justify-between gap-3"><div><h1 class="text-[1.9rem] font-extrabold leading-tight">{biz() ? 'Enquiries' : 'Enquiry List'}</h1><p class={light() ? 'text-slate-500' : 'text-slate-200'}>{biz() ? 'Manage and respond to buyer enquiries' : 'Track and manage your enquiries'}</p></div><button class={`grid size-12 shrink-0 place-items-center rounded-full ${light() ? 'bg-white shadow-sm' : 'border border-white/15'}`} onClick={() => document.getElementById('enq-search')?.focus()} aria-label="Search enquiries"><Search size={22} /></button></div>
         <Show when={hasBiz() && !isBusinessUser()}><div class="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-white/10 p-1" role="tablist">{(['buyer', 'business'] as const).map((k) => <button role="tab" aria-selected={as() === k} onClick={() => { setAs(k); setStatus('ALL'); }} class={`rounded-lg py-2 text-sm font-bold ${as() === k ? 'bg-brand-500 text-navy-900' : ''}`}>{k === 'buyer' ? 'Sent' : 'Received'}</button>)}</div></Show>
         <div class="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4" role="tablist">

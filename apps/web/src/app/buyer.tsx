@@ -4,7 +4,7 @@ import { navigate, query, back } from '../lib/router';
 import { gbp } from '../lib/format';
 import { Empty, ErrorBox, Modal, SkeletonList, Spinner, debounced, toast, toastErr, Field } from '../lib/ui';
 import { client, origin, originQS, setOrigin, useApi, useMyLocation, user, savedIds } from './state';
-import { BellButton, TopBar } from './chrome';
+import { BackButton, BellButton, TopBar } from './chrome';
 import { CAT_ICON, HeartBtn, OpenPill, ProductCard, ProductImg, Stars, SupplierCard, SupplierRow, Avatar, BizLogo, CatTile, MiniProduct, Dist, catPhoto, catIconByName } from './cards';
 import Logo from './applogo';
 import { usePaged } from './paged';
@@ -202,7 +202,7 @@ export function Suppliers() {
   const tabs = [['map', 'Suppliers Map', MapPin], ['list', 'List View', List], ['nearby', 'Nearby', Locate]] as const;
   return (
     <div class="min-h-dvh">
-      <div class="bg-navy-950 px-4 pb-3 pt-2 text-white safe-top">
+      <div class="bg-navy-950 px-4 pb-3 pt-2 text-white safe-top"><BackButton dark to="/home" class="-ml-2 mb-1" />
         <div class="flex items-center justify-between gap-2"><Logo dark size={28} tagline={false} /><button class="flex min-w-0 items-center gap-1.5 font-semibold" onClick={locate} aria-label="Use my location"><MapPin class="shrink-0 fill-brand-500 text-navy-950" size={22} /><span class="truncate">{origin().label}</span><ChevronDown size={16} /></button><button class="grid size-11 place-items-center rounded-full border border-white/15" onClick={() => document.getElementById('supplier-search')?.focus()} aria-label="Search"><Search size={21} /></button></div>
         <div class="mt-3 grid grid-cols-[1.2fr_1fr_1fr] gap-2" role="tablist">{tabs.map(([k, l, I]) => <button role="tab" aria-selected={view() === k} onClick={() => setView(k)} class={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-bold ${view() === k ? 'bg-brand-500 text-navy-900' : 'border border-white/10 bg-white/5'}`}><I size={18} class={view() === k && k === 'map' ? 'fill-navy-900 text-brand-500' : ''} />{l}</button>)}</div>
         <div class="mt-3 flex gap-2"><div class="relative flex-1"><Search size={20} class="absolute left-3.5 top-3.5 text-ink" /><input id="supplier-search" class="input pl-11 text-ink" type="search" placeholder="Search suppliers or products..." aria-label="Search suppliers" value={search()} onInput={(e) => setSearch(e.currentTarget.value)} /></div><button class="relative grid size-12 shrink-0 place-items-center rounded-xl border border-white/15" onClick={() => setCat('')} aria-label="Clear category filter"><SlidersHorizontal size={21} /><Show when={cat()}><span class="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-brand-500 text-[0.6875rem] font-bold text-navy-900">1</span></Show></button></div>
