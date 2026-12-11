@@ -4,25 +4,25 @@ Monorepo: `apps/api` (Fastify, Sequelize, PostgreSQL), `apps/web` (Astro + Solid
 
 ## Run locally
 ```powershell
-npm install
-npm run build -w @lits/shared
-npm run db:start      # embedded PostgreSQL on port 5433 (keep running)
-npm run db:migrate
-npm run db:seed
-npm run dev:api       # http://localhost:4000  (health: /health)
-npm run dev:web       # http://localhost:4321  (/app, /admin)
+pnpm install
+pnpm --filter @lits/shared build
+pnpm db:start      # embedded PostgreSQL on port 5433 (keep running)
+pnpm db:migrate
+pnpm db:seed
+pnpm dev:api       # http://localhost:4000  (health: /health)
+pnpm dev:web       # http://localhost:4321  (/app, /admin)
 ```
 Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env`.
 
 ## Test
 ```powershell
-npm test              # API integration tests against the lits_test database
+pnpm test              # API integration tests against the lits_test database
 ```
 
 ## Build
 ```powershell
-npm run build
-npm run build:mobile -w @lits/web   # bundle for Capacitor
+pnpm build
+pnpm --filter @lits/web build:mobile   # bundle for Capacitor
 ```
 Android: install JDK and Android SDK, then `npx cap sync android` and `npx cap open android` from `apps/web`. iOS needs macOS (`npx cap sync ios`). Add `https://localhost` and `capacitor://localhost` to `CORS_ORIGINS`.
 

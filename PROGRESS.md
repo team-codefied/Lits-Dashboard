@@ -7,7 +7,7 @@ Last updated: 2026-12-10. Usage limit was reached mid-build, so documentation is
 - **Public website** (Astro): 12 pages build, SEO metadata and sitemap, working pre-registration form (stored in DB). No horizontal overflow at 360/390/768 px (checked).
 - **Mobile app** (SolidJS SPA at `/app`): customer and supplier journeys exercised in a browser with seeded accounts (login, home, products, suppliers, enquiries, saved, orders, profile, dashboard, analytics, my products, business profile). No console errors.
 - **Admin dashboard** (`/admin`): admin-only login (non-admin rejected, tested), dashboard with real stats and charts, users (block/unblock), verification queue (approval tested end to end), businesses, listings, enquiries, orders, categories CRUD, reviews, broadcast, audit log, pre-registrations. All modules render with real data.
-- **Capacitor**: config, Android platform added, `npm run build:mobile` works.
+- **Capacitor**: config, Android platform added, `pnpm build:mobile` works.
 
 ## Not done / not verified
 - **Debug APK built** (`LITS-debug.apk`, Android, JDK 21 + Android SDK). Not installed or run on a device/emulator yet. It talks to the API at `http://192.168.100.20:4000` (cleartext), so the phone must be on the same Wi-Fi and the API running. No release AAB/signing.
