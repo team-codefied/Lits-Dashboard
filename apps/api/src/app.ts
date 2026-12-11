@@ -31,8 +31,9 @@ export async function buildApp() {
   const app = Fastify({ trustProxy: true, logger: env.NODE_ENV === 'test' ? false : { level: 'info', redact: ['req.headers.authorization'] }, bodyLimit: 1_000_000 });
 
   await app.register(helmet, { crossOriginResourcePolicy: { policy: 'cross-origin' } });
+  const corsOrigins = env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
   await app.register(cors, {
-    origin: env.CORS_ORIGINS.split(',').map((s) => s.trim()),
+    origin: corsOrigins.includes('*') ? true : corsOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: false,
   });
