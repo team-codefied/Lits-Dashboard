@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from './env.js';
-import { prisma } from './db.js';
+import { AuditLog, Notification } from './db.js';
 
 /* ---------- Email adapter ---------- */
 export interface EmailResult { delivered: boolean; provider: string }
@@ -58,8 +58,8 @@ export const storage = {
 
 /* ---------- Notifications + audit ---------- */
 export async function notify(userId: string, type: string, title: string, body?: string, data: Record<string, unknown> = {}) {
-  await prisma.notification.create({ data: { userId, type, title, body, data: data as object } });
+  await Notification.create({ userId, type, title, body: body ?? null, data });
 }
 export async function audit(actorId: string | null, action: string, entity: string, entityId?: string, meta: Record<string, unknown> = {}) {
-  await prisma.auditLog.create({ data: { actorId, action, entity, entityId, meta: meta as object } });
+  await AuditLog.create({ actorId, action, entity, entityId: entityId ?? null, meta });
 }

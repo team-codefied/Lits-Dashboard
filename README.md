@@ -1,6 +1,6 @@
 # LITS — Local Intelligent Trade Search (Beta)
 
-Monorepo: `apps/api` (Fastify, Prisma, PostgreSQL), `apps/web` (Astro + SolidJS + Tailwind: website, `/app` mobile app, `/admin` console, Capacitor), `packages/shared` (Zod schemas).
+Monorepo: `apps/api` (Fastify, Sequelize, PostgreSQL), `apps/web` (Astro + SolidJS + Tailwind: website, `/app` mobile app, `/admin` console, Capacitor), `packages/shared` (Zod schemas).
 
 ## Run locally
 ```powershell

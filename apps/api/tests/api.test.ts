@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
-import { prisma } from '../src/lib/db.js';
+import { AuditLog, Business, Enquiry, Order, PreRegistration, Product, User, closeDb, sequelize } from '../src/lib/db.js';
+
+const byEmail = async (email: string): Promise<any> => { const u = await User.findOne({ where: { email } }); if (!u) throw new Error(`no user ${email}`); return u; };
 
 let app: FastifyInstance;
 const PW = 'Password123';
 beforeAll(async () => { app = await buildApp(); });
-afterAll(async () => { await app.close(); await prisma.$disconnect(); });
+afterAll(async () => { await app.close(); await closeDb(); });
 
 const call = async (method: string, url: string, token?: string, payload?: unknown) => {
   const res = await app.inject({ method: method as 'GET', url: `/api/v1${url}`, payload: payload as object, headers: token ? { authorization: `Bearer ${token}` } : {} });
@@ -32,7 +34,7 @@ describe('Workflow A: customer registration & sessions', () => {
   it('registers, stores a hashed password, blocks login until verified', async () => {
     const r = await call('POST', '/auth/register', undefined, { role: 'CUSTOMER', name: 'New Customer', email, password: PW });
     expect(r.status).toBe(201);
-    const u = await prisma.user.findUniqueOrThrow({ where: { email } });
+    const u = await byEmail(email);
     expect(u.passwordHash).not.toContain(PW);
     expect(u.role).toBe('CUSTOMER');
     expect((await call('POST', '/auth/login', undefined, { email, password: PW })).body.error.code).toBe('EMAIL_NOT_VERIFIED');
@@ -70,8 +72,8 @@ describe('Password reset', () => {
     expect((await call('POST', '/auth/reset-password', undefined, { email: 'sarah@lits.test', code: f.body.devCode, newPassword: 'Another123' })).status).toBe(400);
     expect((await call('POST', '/auth/refresh', undefined, { refreshToken: old.body.refreshToken })).status).toBe(401);
     expect((await call('POST', '/auth/login', undefined, { email: 'sarah@lits.test', password: 'NewPass123' })).status).toBe(200);
-    const hash = (await prisma.user.findUniqueOrThrow({ where: { email: 'customer@lits.test' } })).passwordHash;
-    await prisma.user.update({ where: { email: 'sarah@lits.test' }, data: { passwordHash: hash } });
+    const hash = (await byEmail('customer@lits.test')).passwordHash;
+    await User.update({ passwordHash: hash }, { where: { email: 'sarah@lits.test' } });
   });
 });
 
@@ -92,7 +94,7 @@ describe('Workflow B/E: business registration & product management', () => {
     expect(c.status).toBe(201);
     expect(c.body.status).toBe('PENDING');
     await call('PATCH', `/business/products/${c.body.id}`, supplier, { status: 'ACTIVE' });
-    expect((await prisma.product.findUniqueOrThrow({ where: { id: c.body.id } })).status).toBe('PENDING');
+    expect(((await Product.findByPk(c.body.id)) as any).status).toBe('PENDING');
     expect((await call('GET', `/products/${c.body.id}`)).status).toBe(404); // not publicly visible yet
     expect((await call('POST', '/business/products', supplier, { name: 'Dup', sku: 'T-1', categoryId: cats[0].id, price: 1, stock: 1 })).status).toBe(409);
   });
@@ -205,7 +207,7 @@ describe('Authorization', () => {
     expect((await call('GET', '/admin/stats', await login('rexel@lits.test'))).status).toBe(403);
   });
   it('a forged JWT with an admin role claim is useless (role comes from the DB)', async () => {
-    const cust = await prisma.user.findUniqueOrThrow({ where: { email: 'customer@lits.test' } });
+    const cust = await byEmail('customer@lits.test');
     const forged = app.jwt.sign({ sub: cust.id, role: 'ADMIN' } as any);
     expect((await call('GET', '/admin/stats', forged)).status).toBe(403);
   });
@@ -217,9 +219,9 @@ describe('Workflow G: admin management', () => {
     admin = await login('admin@lits.test');
     const s = await call('GET', '/admin/stats', admin);
     expect(s.status).toBe(200);
-    expect(s.body.users.total).toBe(await prisma.user.count());
-    expect(s.body.listings).toBe(await prisma.product.count());
-    expect(s.body.byRole.SUPPLIER.count).toBe(await prisma.user.count({ where: { role: 'SUPPLIER' } }));
+    expect(s.body.users.total).toBe(await User.count());
+    expect(s.body.listings).toBe(await Product.count());
+    expect(s.body.byRole.SUPPLIER.count).toBe(await User.count({ where: { role: 'SUPPLIER' } }));
   });
   it('lists/filter users; block prevents login and kills sessions; audit logged', async () => {
     const list = await call('GET', '/admin/users?role=CUSTOMER&q=sarah', admin);
@@ -230,8 +232,8 @@ describe('Workflow G: admin management', () => {
     expect((await call('GET', '/me', tok)).status).toBe(403);
     expect((await call('POST', '/auth/login', undefined, { email: 'sarah@lits.test', password: PW })).body.error.code).toBe('ACCOUNT_DISABLED');
     expect((await call('PATCH', `/admin/users/${sarah.id}`, admin, { status: 'ACTIVE' })).status).toBe(200);
-    expect(await prisma.auditLog.count({ where: { action: 'user.status.blocked' } })).toBe(1);
-    const self = (await prisma.user.findUniqueOrThrow({ where: { email: 'admin@lits.test' } })).id;
+    expect(await AuditLog.count({ where: { action: 'user.status.blocked' } })).toBe(1);
+    const self = (await byEmail('admin@lits.test')).id;
     expect((await call('PATCH', `/admin/users/${self}`, admin, { status: 'BLOCKED' })).status).toBe(403);
   });
   it('verification approval verifies the business and notifies the owner', async () => {
@@ -284,30 +286,46 @@ describe('Website pre-registration', () => {
     expect((await call('POST', '/pre-register', undefined, { email: 'not-an-email' })).status).toBe(400);
     expect((await call('POST', '/pre-register', undefined, { email: 'Hello@Example.com', audience: 'tradesperson' })).status).toBe(201);
     expect((await call('POST', '/pre-register', undefined, { email: 'hello@example.com' })).status).toBe(201);
-    expect(await prisma.preRegistration.count({ where: { email: 'hello@example.com' } })).toBe(1);
+    expect(await PreRegistration.count({ where: { email: 'hello@example.com' } })).toBe(1);
   });
 });
 
 describe('Admin can delete users', () => {
   it('deletes a buyer with enquiries and orders, and protects admins and self', async () => {
     const admin = await login('admin@lits.test');
-    const buyer = await prisma.user.findFirstOrThrow({ where: { email: 'customer@lits.test' } });
-    expect(await prisma.order.count({ where: { buyerId: buyer.id } })).toBeGreaterThan(0);
+    const buyer = await byEmail('customer@lits.test');
+    expect(await Order.count({ where: { buyerId: buyer.id } })).toBeGreaterThan(0);
     expect((await call('DELETE', `/admin/users/${buyer.id}`, await login('customer@lits.test'))).status).toBe(403);
     expect((await call('DELETE', `/admin/users/${buyer.id}`, admin)).status).toBe(200);
-    expect(await prisma.user.count({ where: { id: buyer.id } })).toBe(0);
-    expect(await prisma.order.count({ where: { buyerId: buyer.id } })).toBe(0);
-    expect(await prisma.enquiry.count({ where: { customerId: buyer.id } })).toBe(0);
+    expect(await User.count({ where: { id: buyer.id } })).toBe(0);
+    expect(await Order.count({ where: { buyerId: buyer.id } })).toBe(0);
+    expect(await Enquiry.count({ where: { customerId: buyer.id } })).toBe(0);
     expect((await call('DELETE', `/admin/users/${buyer.id}`, admin)).status).toBe(404);
-    const adminRow = await prisma.user.findFirstOrThrow({ where: { email: 'admin@lits.test' } });
+    const adminRow = await byEmail('admin@lits.test');
     expect((await call('DELETE', `/admin/users/${adminRow.id}`, admin)).status).toBe(403);
   });
   it('deletes a supplier together with its business, products, orders and enquiries', async () => {
     const admin = await login('admin@lits.test');
-    const sup = await prisma.user.findFirstOrThrow({ where: { email: 'rexel@lits.test' }, include: { business: true } });
+    const sup = await byEmail('rexel@lits.test');
+    const supBiz: any = await Business.findOne({ where: { ownerId: sup.id } });
     expect((await call('DELETE', `/admin/users/${sup.id}`, admin)).status).toBe(200);
-    expect(await prisma.business.count({ where: { id: sup.business!.id } })).toBe(0);
-    expect(await prisma.product.count({ where: { businessId: sup.business!.id } })).toBe(0);
-    expect(await prisma.order.count({ where: { businessId: sup.business!.id } })).toBe(0);
+    expect(await Business.count({ where: { id: supBiz.id } })).toBe(0);
+    expect(await Product.count({ where: { businessId: supBiz.id } })).toBe(0);
+    expect(await Order.count({ where: { businessId: supBiz.id } })).toBe(0);
+  });
+});
+
+describe('Rows written by the old Prisma code', () => {
+  it('reads NULL text-array columns as empty lists instead of crashing', async () => {
+    const p: any = await Product.findOne({ where: { status: 'ACTIVE' }, include: [{ model: Business, as: 'business', attributes: ['id'] }] });
+    await sequelize.query('UPDATE "Product" SET "imageUrls" = NULL WHERE id = :id', { replacements: { id: p.id } });
+    await sequelize.query('UPDATE "Business" SET services = NULL WHERE id = :id', { replacements: { id: p.business.id } });
+    const prod = await call('GET', `/products/${p.id}`);
+    expect(prod.status).toBe(200);
+    expect(prod.body.imageUrls).toEqual([]);
+    const biz = await call('GET', `/businesses/${p.business.id}`);
+    expect(biz.status).toBe(200);
+    expect(biz.body.services).toEqual([]);
+    expect((await call('GET', '/products?pageSize=50')).status).toBe(200);
   });
 });

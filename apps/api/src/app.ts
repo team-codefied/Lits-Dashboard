@@ -7,7 +7,7 @@ import multipart from '@fastify/multipart';
 import { ZodError, type ZodType } from 'zod';
 import type { Role } from '@lits/shared';
 import { env } from './lib/env.js';
-import { prisma } from './lib/db.js';
+import { Business, User, sequelize } from './lib/db.js';
 import { HttpError, forbidden, unauthorized } from './lib/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { publicRoutes } from './routes/public.js';
@@ -50,7 +50,7 @@ export async function buildApp() {
       throw unauthorized('Invalid or expired token', 'INVALID_TOKEN');
     }
     // Never trust role/status from the token: reload from the database on every request.
-    const u = await prisma.user.findUnique({ where: { id: payload.sub }, include: { business: { select: { id: true } } } });
+    const u: any = await User.findByPk(payload.sub, { include: [{ model: Business, as: 'business', attributes: ['id'] }] });
     if (!u) throw unauthorized('Account not found', 'INVALID_TOKEN');
     if (u.status === 'BLOCKED' || u.status === 'SUSPENDED') throw new HttpError(403, 'ACCOUNT_DISABLED', 'This account has been disabled');
     req.me = { id: u.id, email: u.email, name: u.name, role: u.role as Role, status: u.status, businessId: u.business?.id ?? null };
@@ -72,7 +72,7 @@ export async function buildApp() {
   app.setNotFoundHandler((_req, reply) => reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));
 
   app.get('/health', async () => {
-    await prisma.$queryRaw`SELECT 1`;
+    await sequelize.query('SELECT 1');
     return { status: 'ok', db: 'up', time: new Date().toISOString() };
   });
 

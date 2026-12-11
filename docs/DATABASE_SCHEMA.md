@@ -1,6 +1,6 @@
 # Database Schema
 
-Source of truth: `apps/api/prisma/schema.prisma`; migration `20261209194909_init`. UTF-8 cluster.
+Source of truth: the SQL files in `apps/api/db/migrations/` (`0001_init.sql` is the original schema). Sequelize models in `apps/api/src/lib/db.ts` map onto these tables. Apply with `npm run db:migrate`; it only runs files not yet applied and recognises a database created earlier. UTF-8 cluster.
 
 **Enums:** Role, UserStatus, VerificationStatus, ProductStatus, EnquiryStatus, QuotationStatus, OrderStatus.
 

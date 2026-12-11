@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { businessUpdateSchema, orderStatusSchema, productInputSchema, productUpdateSchema } from '@lits/shared';
-import { prisma } from '../lib/db.js';
+import { Business, Category, Enquiry, countOf, EnquiryItem, Op, Order, Product, Quotation, User, QueryTypes, contains, countBy, pageOpts, plain, sequelize, sumOf, tx, withCategories } from '../lib/db.js';
 import { HttpError, conflict, forbidden, notFound } from '../lib/errors.js';
 import { audit, notify } from '../lib/services.js';
 import { num } from '../lib/util.js';
@@ -14,21 +14,28 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 export async function businessRoutes(app: FastifyInstance) {
   const biz = { preHandler: app.auth([...BIZ]) };
   const myBiz = async (userId: string) => {
-    const b = await prisma.business.findUnique({ where: { ownerId: userId }, include: { categories: { select: { id: true, name: true, slug: true } } } });
-    if (!b) throw notFound('Business profile not found');
-    return b;
+    const row = await Business.findOne({ where: { ownerId: userId } });
+    if (!row) throw notFound('Business profile not found');
+    return (await withCategories([plain<any>(row)]))[0]!;
   };
 
   app.get('/business/me', biz, async (req) => {
     const b = await myBiz(req.me.id);
-    return { ...bizCard(b), description: b.description, phone: b.phone, website: b.website, openDays: b.openDays, opensAt: b.opensAt, closesAt: b.closesAt, tradeCategory: b.tradeCategory, verification: b.verification, categoryIds: b.categories.map((c) => c.id) };
+    return { ...bizCard(b), description: b.description, phone: b.phone, website: b.website, openDays: b.openDays, opensAt: b.opensAt, closesAt: b.closesAt, tradeCategory: b.tradeCategory, verification: b.verification, categoryIds: b.categories.map((c: any) => c.id) };
   });
 
   app.patch('/business/me', biz, async (req) => {
     const { categoryIds, ...data } = parse(businessUpdateSchema, req.body);
     const b = await myBiz(req.me.id);
-    if (categoryIds && (await prisma.category.count({ where: { id: { in: categoryIds } } })) !== categoryIds.length) throw new HttpError(400, 'BAD_REQUEST', 'Unknown category');
-    const u = await prisma.business.update({ where: { id: b.id }, data: { ...data, ...(categoryIds && { categories: { set: categoryIds.map((id) => ({ id })) } }) }, include: { categories: { select: { id: true, name: true, slug: true } } } });
+    if (categoryIds && (await Category.count({ where: { id: { [Op.in]: categoryIds } } })) !== categoryIds.length) throw new HttpError(400, 'BAD_REQUEST', 'Unknown category');
+    await tx(async (t) => {
+      await Business.update(data, { where: { id: b.id }, transaction: t }); // undefined fields are ignored
+      if (categoryIds) {
+        const inst: any = await Business.findByPk(b.id, { transaction: t });
+        await inst.setCategories(categoryIds, { transaction: t });
+      }
+    });
+    const u = await myBiz(req.me.id);
     return { ...bizCard(u), verification: u.verification };
   });
 
@@ -36,21 +43,21 @@ export async function businessRoutes(app: FastifyInstance) {
   app.get('/business/products', biz, async (req) => {
     const q = parse(z.object({ q: z.string().trim().max(100).optional(), status: z.enum(['ACTIVE', 'PENDING', 'REJECTED', 'ARCHIVED']).optional(), page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(50).default(20) }), req.query);
     const b = await myBiz(req.me.id);
-    const where = { businessId: b.id, ...(q.status && { status: q.status }), ...(q.q && { OR: [{ name: { contains: q.q, mode: 'insensitive' as const } }, { sku: { contains: q.q, mode: 'insensitive' as const } }] }) };
+    const where: any = { businessId: b.id, ...(q.status && { status: q.status }), ...(q.q && { [Op.or]: [{ name: contains(q.q) }, { sku: contains(q.q) }] }) };
     const [items, total] = await Promise.all([
-      prisma.product.findMany({ where, include: { category: true }, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
-      prisma.product.count({ where }),
+      Product.findAll({ where, include: [{ model: Category, as: 'category' }], order: [['createdAt', 'DESC']], ...pageOpts(q.page, q.pageSize) }),
+      Product.count({ where }),
     ]);
-    return { items: items.map((p) => ({ ...p, price: num(p.price), category: p.category.name })), total, page: q.page, pageSize: q.pageSize };
+    return { items: plain<any[]>(items).map((p) => ({ ...p, price: num(p.price), category: p.category.name })), total, page: q.page, pageSize: q.pageSize };
   });
 
   app.post('/business/products', biz, async (req, reply) => {
     const input = parse(productInputSchema, req.body);
     const b = await myBiz(req.me.id);
     if (b.type === 'TRADESPERSON') throw forbidden('Tradespeople list services, not stock products');
-    if (!(await prisma.category.findUnique({ where: { id: input.categoryId } }))) throw new HttpError(400, 'BAD_REQUEST', 'Unknown category');
-    if (await prisma.product.findUnique({ where: { businessId_sku: { businessId: b.id, sku: input.sku } } })) throw conflict('You already have a product with this SKU', 'SKU_TAKEN');
-    const p = await prisma.product.create({ data: { ...input, businessId: b.id, status: b.verification === 'VERIFIED' ? 'ACTIVE' : 'PENDING' } });
+    if (!(await Category.findByPk(input.categoryId))) throw new HttpError(400, 'BAD_REQUEST', 'Unknown category');
+    if (await Product.findOne({ where: { businessId: b.id, sku: input.sku } })) throw conflict('You already have a product with this SKU', 'SKU_TAKEN');
+    const p = await Product.create({ ...input, businessId: b.id, status: b.verification === 'VERIFIED' ? 'ACTIVE' : 'PENDING' });
     await audit(req.me.id, 'product.create', 'Product', p.id);
     return reply.status(201).send({ id: p.id, status: p.status });
   });
@@ -59,28 +66,28 @@ export async function businessRoutes(app: FastifyInstance) {
     const { id } = req.params as { id: string };
     const input = parse(productUpdateSchema, req.body);
     const b = await myBiz(req.me.id);
-    const existing = await prisma.product.findFirst({ where: { id, businessId: b.id } }); // ownership check
+    const existing: any = await Product.findOne({ where: { id, businessId: b.id } }); // ownership check
     if (!existing) throw notFound('Product not found');
     const { status, ...rest } = input;
     let nextStatus = existing.status;
     // Owners cannot self-approve: ACTIVE only when un-archiving on a verified business, or an already-approved product.
     if (status === 'ARCHIVED') nextStatus = 'ARCHIVED';
     else if (status === 'ACTIVE' && existing.status === 'ARCHIVED') nextStatus = b.verification === 'VERIFIED' ? 'ACTIVE' : 'PENDING';
-    if (rest.sku && rest.sku !== existing.sku && (await prisma.product.findUnique({ where: { businessId_sku: { businessId: b.id, sku: rest.sku } } }))) throw conflict('SKU already used', 'SKU_TAKEN');
-    const p = await prisma.product.update({ where: { id }, data: { ...rest, status: nextStatus } });
-    return { id: p.id, status: p.status };
+    if (rest.sku && rest.sku !== existing.sku && (await Product.findOne({ where: { businessId: b.id, sku: rest.sku } }))) throw conflict('SKU already used', 'SKU_TAKEN');
+    await Product.update({ ...rest, status: nextStatus }, { where: { id } }); // undefined fields are ignored
+    return { id, status: nextStatus };
   });
 
   app.delete('/business/products/:id', biz, async (req) => {
     const { id } = req.params as { id: string };
     const b = await myBiz(req.me.id);
-    const r = await prisma.product.deleteMany({ where: { id, businessId: b.id } });
-    if (!r.count) throw notFound('Product not found');
+    const removed = await Product.destroy({ where: { id, businessId: b.id } });
+    if (!removed) throw notFound('Product not found');
     return { ok: true };
   });
 
   /* ---- Orders ---- */
-  const orderInc = { buyer: { select: { id: true, name: true } }, business: { select: { id: true, name: true } }, enquiry: { select: { id: true, subject: true } } } as const;
+  const orderInc = () => [{ model: User, as: 'buyer', attributes: ['id', 'name'] }, { model: Business, as: 'business', attributes: ['id', 'name'] }, { model: Enquiry, as: 'enquiry', attributes: ['id', 'subject'] }];
   const orderOut = (o: any) => ({ id: o.id, total: num(o.total), status: o.status, createdAt: o.createdAt, buyer: o.buyer, business: o.business, enquiry: o.enquiry });
 
   app.get('/orders', { preHandler: app.auth() }, async (req) => {
@@ -88,20 +95,20 @@ export async function businessRoutes(app: FastifyInstance) {
     if (q.as === 'business' && !req.me.businessId) throw forbidden();
     const where = q.as === 'business' ? { businessId: req.me.businessId! } : { buyerId: req.me.id };
     const [items, total] = await Promise.all([
-      prisma.order.findMany({ where, include: orderInc, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
-      prisma.order.count({ where }),
+      Order.findAll({ where, include: orderInc(), order: [['createdAt', 'DESC']], ...pageOpts(q.page, q.pageSize) }),
+      Order.count({ where }),
     ]);
-    return { items: items.map(orderOut), total, page: q.page, pageSize: q.pageSize };
+    return { items: plain<any[]>(items).map(orderOut), total, page: q.page, pageSize: q.pageSize };
   });
 
   app.patch('/orders/:id/status', biz, async (req) => {
     const { id } = req.params as { id: string };
     const { status } = parse(orderStatusSchema, req.body);
     const b = await myBiz(req.me.id);
-    const o = await prisma.order.findFirst({ where: { id, businessId: b.id } });
+    const o: any = await Order.findOne({ where: { id, businessId: b.id } });
     if (!o) throw notFound('Order not found');
     if (o.status === 'CANCELLED' || o.status === 'DELIVERED') throw new HttpError(409, 'ORDER_FINAL', 'This order can no longer change');
-    await prisma.order.update({ where: { id }, data: { status } });
+    await Order.update({ status }, { where: { id } });
     await notify(o.buyerId, 'order.status', 'Order update', `Your order is now ${status.toLowerCase()}`, { orderId: id });
     return { ok: true, status };
   });
@@ -112,21 +119,25 @@ export async function businessRoutes(app: FastifyInstance) {
     const b = await myBiz(req.me.id);
     const now = Date.now(), from = new Date(now - days * 864e5), prev = new Date(now - 2 * days * 864e5);
     const pct = (cur: number, p: number) => (p === 0 ? (cur > 0 ? 100 : 0) : Math.round(((cur - p) / p) * 100));
-    const [enq, enqP, quotes, quotesP, orders, ordersP, revenueAgg, revenueP, statusGroups, orderGroups, trendRows, topItems, quoteRows, orderRows] = await Promise.all([
-      prisma.enquiry.count({ where: { businessId: b.id, createdAt: { gte: from } } }),
-      prisma.enquiry.count({ where: { businessId: b.id, createdAt: { gte: prev, lt: from } } }),
-      prisma.quotation.count({ where: { enquiry: { businessId: b.id }, createdAt: { gte: from } } }),
-      prisma.quotation.count({ where: { enquiry: { businessId: b.id }, createdAt: { gte: prev, lt: from } } }),
-      prisma.order.count({ where: { businessId: b.id, createdAt: { gte: from } } }),
-      prisma.order.count({ where: { businessId: b.id, createdAt: { gte: prev, lt: from } } }),
-      prisma.order.aggregate({ where: { businessId: b.id, createdAt: { gte: from }, status: { not: 'CANCELLED' } }, _sum: { total: true } }),
-      prisma.order.aggregate({ where: { businessId: b.id, createdAt: { gte: prev, lt: from }, status: { not: 'CANCELLED' } }, _sum: { total: true } }),
-      prisma.enquiry.groupBy({ by: ['status'], where: { businessId: b.id, createdAt: { gte: from } }, _count: true }),
-      prisma.order.groupBy({ by: ['status'], where: { businessId: b.id, createdAt: { gte: from } }, _count: true }),
-      prisma.enquiry.findMany({ where: { businessId: b.id, createdAt: { gte: from } }, select: { createdAt: true, customer: { select: { city: true } } } }),
-      prisma.enquiryItem.groupBy({ by: ['productId'], where: { enquiry: { businessId: b.id, createdAt: { gte: from } } }, _count: true, orderBy: { _count: { productId: 'desc' } }, take: 5 }),
-      prisma.quotation.findMany({ where: { enquiry: { businessId: b.id }, createdAt: { gte: from } }, select: { createdAt: true } }),
-      prisma.order.findMany({ where: { businessId: b.id, createdAt: { gte: from }, status: { not: 'CANCELLED' } }, select: { createdAt: true, total: true } }),
+    const mine = { businessId: b.id };
+    const viaEnquiry = (range: any) => ({ where: range, include: [{ model: Enquiry, as: 'enquiry', attributes: [], required: true, where: mine }] });
+    const inWindow = { [Op.gte]: from }, inPrev = { [Op.gte]: prev, [Op.lt]: from };
+    const live = { [Op.ne]: 'CANCELLED' };
+    const [enq, enqP, quotes, quotesP, orders, ordersP, revenue, revenueP, statusGroups, orderGroups, trendRows, topItems, quoteRows, orderRows] = await Promise.all([
+      Enquiry.count({ where: { ...mine, createdAt: inWindow } }),
+      Enquiry.count({ where: { ...mine, createdAt: inPrev } }),
+      countOf(Quotation, viaEnquiry({ createdAt: inWindow })),
+      countOf(Quotation, viaEnquiry({ createdAt: inPrev })),
+      Order.count({ where: { ...mine, createdAt: inWindow } }),
+      Order.count({ where: { ...mine, createdAt: inPrev } }),
+      sumOf(Order, 'total', { ...mine, createdAt: inWindow, status: live }),
+      sumOf(Order, 'total', { ...mine, createdAt: inPrev, status: live }),
+      countBy(Enquiry, 'status', { ...mine, createdAt: inWindow }),
+      countBy(Order, 'status', { ...mine, createdAt: inWindow }),
+      Enquiry.findAll({ where: { ...mine, createdAt: inWindow }, attributes: ['createdAt'], include: [{ model: User, as: 'customer', attributes: ['city'] }] }).then((r) => plain<any[]>(r)),
+      sequelize.query('SELECT ei."productId" AS "productId", COUNT(*)::int AS n FROM "EnquiryItem" ei JOIN "Enquiry" e ON e.id = ei."enquiryId" WHERE e."businessId" = :b AND e."createdAt" >= :from GROUP BY ei."productId" ORDER BY n DESC, ei."productId" LIMIT 5', { replacements: { b: b.id, from }, type: QueryTypes.SELECT }) as Promise<{ productId: string; n: number }[]>,
+      Quotation.findAll({ ...viaEnquiry({ createdAt: inWindow }), attributes: ['createdAt'] }).then((r) => plain<any[]>(r)),
+      Order.findAll({ where: { ...mine, createdAt: inWindow, status: live }, attributes: ['createdAt', 'total'] }).then((r) => plain<any[]>(r)),
     ]);
     // Daily series: enquiries, quotations sent and revenue (non-cancelled orders).
     const series = () => { const m = new Map<string, number>(); for (let i = days - 1; i >= 0; i--) m.set(day(new Date(now - i * 864e5)), 0); return m; };
@@ -140,8 +151,8 @@ export async function businessRoutes(app: FastifyInstance) {
     for (const r of trendRows) { const c = r.customer.city?.trim() || 'Unknown'; cityCount.set(c, (cityCount.get(c) ?? 0) + 1); }
     const cities = [...cityCount].sort((a, z) => z[1] - a[1]);
     const topLocations = [...cities.slice(0, 4).map(([city, count]) => ({ city, count })), ...(cities.length > 4 ? [{ city: 'Others', count: cities.slice(4).reduce((t, c) => t + c[1], 0) }] : [])];
-    const products = await prisma.product.findMany({ where: { id: { in: topItems.map((t) => t.productId) } }, select: { id: true, name: true, imageUrls: true } });
-    const rev = num(revenueAgg._sum.total), revP = num(revenueP._sum.total);
+    const products = plain<any[]>(await Product.findAll({ where: { id: { [Op.in]: topItems.map((t) => t.productId) } }, attributes: ['id', 'name', 'imageUrls'] }));
+    const rev = revenue, revP = revenueP;
     return {
       days,
       totals: { enquiries: enq, quotesSent: quotes, orders, revenue: rev },
@@ -149,12 +160,12 @@ export async function businessRoutes(app: FastifyInstance) {
       conversionRate: enq ? Math.round((orders / enq) * 1000) / 10 : 0,
       // change in percentage points against the previous period
       conversionChange: Math.round(((enq ? orders / enq : 0) - (enqP ? ordersP / enqP : 0)) * 1000) / 10,
-      enquiryStatus: statusGroups.map((g) => ({ status: g.status, count: g._count })),
-      orderStatus: orderGroups.map((g) => ({ status: g.status, count: g._count })),
+      enquiryStatus: statusGroups.map((g) => ({ status: g.key, count: g.count })),
+      orderStatus: orderGroups.map((g) => ({ status: g.key, count: g.count })),
       trend: [...trendMap].map(([date, count]) => ({ date, count, quotes: quoteMap.get(date) ?? 0 })),
       revenueTrend: [...revMap].map(([date, value]) => ({ date, value: Math.round(value * 100) / 100 })),
       topLocations,
-      topProducts: topItems.map((t) => ({ productId: t.productId, name: products.find((p) => p.id === t.productId)?.name ?? '—', imageUrl: products.find((p) => p.id === t.productId)?.imageUrls[0] ?? null, enquiries: t._count })),
+      topProducts: topItems.map((t) => ({ productId: t.productId, name: products.find((p) => p.id === t.productId)?.name ?? '—', imageUrl: products.find((p) => p.id === t.productId)?.imageUrls[0] ?? null, enquiries: t.n })),
     };
   });
 }

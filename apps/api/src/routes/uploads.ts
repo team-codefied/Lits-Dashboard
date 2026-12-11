@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { prisma } from '../lib/db.js';
+import { MediaAsset } from '../lib/db.js';
 import { HttpError, badRequest, forbidden, notFound } from '../lib/errors.js';
 import { storage } from '../lib/services.js';
 import { env } from '../lib/env.js';
@@ -26,14 +26,14 @@ export async function uploadRoutes(app: FastifyInstance) {
     if (!t || (purpose === 'image' && t.mime === 'application/pdf')) throw new HttpError(415, 'UNSUPPORTED_TYPE', purpose === 'image' ? 'Only JPG, PNG or WebP images are allowed' : 'Only JPG, PNG, WebP or PDF files are allowed');
     const key = await storage.put(buf, t.ext);
     const safeName = part.filename.replace(/[^\w.\- ]/g, '_').slice(0, 80);
-    const asset = await prisma.mediaAsset.create({ data: { ownerId: req.me.id, filename: safeName, storageKey: key, mime: t.mime, size: buf.length, isPrivate: purpose === 'document' } });
+    const asset = await MediaAsset.create({ ownerId: req.me.id, filename: safeName, storageKey: key, mime: t.mime, size: buf.length, isPrivate: purpose === 'document' });
     return reply.status(201).send({ id: asset.id, url: `${env.PUBLIC_API_URL}/api/v1/files/${asset.id}`, mime: asset.mime, size: asset.size, private: asset.isPrivate });
   });
 
   // Public assets are served openly; private documents require the owner or an admin.
   app.get('/files/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const a = await prisma.mediaAsset.findUnique({ where: { id } });
+    const a = await MediaAsset.findByPk(id);
     if (!a) throw notFound();
     if (a.isPrivate) {
       await app.auth()(req, reply);

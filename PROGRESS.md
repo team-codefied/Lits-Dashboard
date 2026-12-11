@@ -3,7 +3,7 @@
 Last updated: 2026-12-10. Usage limit was reached mid-build, so documentation is incomplete.
 
 ## Done and verified
-- **API** (Fastify + Prisma + PostgreSQL via embedded-postgres): auth with email OTP, refresh rotation, password reset, RBAC checked against the DB role, enquiries → quotations → orders, products with approval, uploads (magic-byte checked, private documents), notifications, saved items, reviews, analytics, full admin API with audit log. `tsc` clean; 28/28 integration tests pass against the real `lits_test` database.
+- **API** (Fastify + Sequelize + PostgreSQL via embedded-postgres): auth with email OTP, refresh rotation, password reset, RBAC checked against the DB role, enquiries → quotations → orders, products with approval, uploads (magic-byte checked, private documents), notifications, saved items, reviews, analytics, full admin API with audit log. `tsc` clean; 28/28 integration tests pass against the real `lits_test` database.
 - **Public website** (Astro): 12 pages build, SEO metadata and sitemap, working pre-registration form (stored in DB). No horizontal overflow at 360/390/768 px (checked).
 - **Mobile app** (SolidJS SPA at `/app`): customer and supplier journeys exercised in a browser with seeded accounts (login, home, products, suppliers, enquiries, saved, orders, profile, dashboard, analytics, my products, business profile). No console errors.
 - **Admin dashboard** (`/admin`): admin-only login (non-admin rejected, tested), dashboard with real stats and charts, users (block/unblock), verification queue (approval tested end to end), businesses, listings, enquiries, orders, categories CRUD, reviews, broadcast, audit log, pre-registrations. All modules render with real data.
@@ -26,7 +26,7 @@ All required files are now in `docs/` (including `HANDOVER_AND_ACCEPTANCE.md`).
 - Local-disk file storage only.
 - Legal pages, contact email, product images, website photography and phone mockups are placeholders.
 - Offers, events, inventory, content hub, support, 2FA, shipping/payment methods are deferred.
-- React exists in `node_modules` only as a peer dependency of Prisma CLI tooling; it is not used or bundled.
+- React is not installed or used anywhere.
 - Verification approval button stays visible after a decision (cosmetic).
 
 ## Test accounts (password `Password123`)

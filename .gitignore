@@ -3,7 +3,6 @@ dist
 dist-mobile
 .env
 apps/api/.pgdata
-apps/api/src/generated
 apps/api/uploads
 .pg.log
 apps/web/android/app/build
