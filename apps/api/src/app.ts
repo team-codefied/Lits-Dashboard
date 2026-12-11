@@ -28,7 +28,7 @@ export function parse<T>(schema: ZodType<T>, data: unknown): T {
 }
 
 export async function buildApp() {
-  const app = Fastify({ logger: env.NODE_ENV === 'test' ? false : { level: 'info', redact: ['req.headers.authorization'] }, bodyLimit: 1_000_000 });
+  const app = Fastify({ trustProxy: true, logger: env.NODE_ENV === 'test' ? false : { level: 'info', redact: ['req.headers.authorization'] }, bodyLimit: 1_000_000 });
 
   await app.register(helmet, { crossOriginResourcePolicy: { policy: 'cross-origin' } });
   await app.register(cors, {

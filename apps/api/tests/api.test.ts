@@ -187,8 +187,8 @@ describe('Workflow D & F: enquiries, quotes, orders, notifications', () => {
   });
   it('customer can review after enquiring and rating recalculates; saved toggle works', async () => {
     expect((await call('POST', `/businesses/${rexelBizId}/reviews`, cust, { rating: 4, body: 'Good' })).status).toBe(201);
-    const cef2 = (await call('GET', '/businesses?q=CEF')).body.items[0];
-    expect((await call('POST', `/businesses/${cef2.id}/reviews`, cust, { rating: 5 })).status).toBe(403); // never dealt with CEF
+    const cef2 = (await call('GET', '/businesses?q=Wolseley')).body.items[0];
+    expect((await call('POST', `/businesses/${cef2.id}/reviews`, cust, { rating: 5 })).status).toBe(403); // never dealt with Wolseley
     expect((await call('POST', '/me/saved', cust, { productId })).body.saved).toBe(true);
     expect((await call('POST', '/me/saved', cust, { productId })).body.saved).toBe(false);
   });
