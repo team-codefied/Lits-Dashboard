@@ -95,6 +95,7 @@ export function Register() {
     try {
       const r = await client.post('/auth/register', v.data);
       sessionStorage.setItem('lits.devcode', r.devCode ?? '');
+      sessionStorage.setItem('lits.mailfail', r.emailDelivered === false && !r.devCode ? '1' : '');
       navigate(`/verify?email=${encodeURIComponent(r.email)}`);
     } catch (err) {
       if (err instanceof ApiError && err.fields) setErrs(err.fields); else setErrs({ _: errMsg(err) });
@@ -128,7 +129,8 @@ export function Verify() {
   const [devCode, setDevCode] = createSignal(sessionStorage.getItem('lits.devcode') ?? '');
   const [busy, setBusy] = createSignal(false);
   const [err, setErr] = createSignal('');
-  const [cool, setCool] = createSignal(30);
+  const [mailFail, setMailFail] = createSignal(sessionStorage.getItem('lits.mailfail') === '1');
+  const [cool, setCool] = createSignal(sessionStorage.getItem('lits.mailfail') === '1' ? 0 : 30);
   const refs: HTMLInputElement[] = [];
   const t = setInterval(() => setCool((c) => Math.max(0, c - 1)), 1000); onCleanup(() => clearInterval(t));
 
@@ -145,7 +147,7 @@ export function Verify() {
     catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   }
   async function resend() {
-    try { const r = await client.post('/auth/resend-otp', { email: email() }); setDevCode(r.devCode ?? ''); setCool(30); toast('A new code has been sent'); } catch (e) { setErr(errMsg(e)); }
+    try { const r = await client.post('/auth/resend-otp', { email: email() }); setDevCode(r.devCode ?? ''); setCool(30); const failed = r.emailDelivered === false && !r.devCode; setMailFail(failed); sessionStorage.setItem('lits.mailfail', failed ? '1' : ''); if (failed) setErr("We couldn't send the email right now. Please try again in a moment."); else { setErr(''); toast('A new code has been sent'); } } catch (e) { setErr(errMsg(e)); }
   }
   return (
     <div class="mx-auto min-h-dvh max-w-[480px] bg-white px-5 pb-10 safe-top">
@@ -153,7 +155,9 @@ export function Verify() {
       <div class="mt-2 flex justify-center"><Logo center size={44} /></div>
       <img src="/img/app/verify-mail.webp" alt="" class="mx-auto my-4 h-36 w-auto" />
       <h1 class="text-center text-3xl font-extrabold">Verify your email</h1>
-      <p class="mt-2 text-center text-slate-600">We've sent a 6-digit code to<br /><b>{email()}</b></p>
+      <p class="mt-2 text-center text-slate-600"><Show when={!mailFail()} fallback={<>We couldn't send the code to</>}>We've sent a 6-digit code to</Show><br /><b>{email()}</b></p>
+      <Show when={mailFail()}><p class="mx-auto mt-3 max-w-xs rounded-xl bg-amber-50 p-3 text-center text-sm text-amber-900" role="status">The email could not be sent right now. Tap <b>Resend</b> to try again.</p></Show>
+      <Show when={!mailFail()}><p class="mt-1 text-center text-sm text-slate-500">It can take a minute to arrive. Check your spam or junk folder too.</p></Show>
       <form onSubmit={verify} class="mt-6">
         <div class="flex justify-center gap-2" role="group" aria-label="Verification code">
           <For each={digits()}>{(d, i) => <input ref={(el) => (refs[i()] = el)} value={d} inputmode="numeric" autocomplete={i() === 0 ? 'one-time-code' : 'off'} maxlength="6" aria-label={`Digit ${i() + 1}`} class={`size-12 rounded-xl border text-center text-xl font-bold outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 ${d ? 'border-brand-500' : 'border-line'}`} onInput={(e) => setDigit(i(), e.currentTarget.value)} onKeyDown={(e) => e.key === 'Backspace' && !digits()[i()] && i() > 0 && refs[i() - 1]?.focus()} />}</For>
@@ -168,11 +172,6 @@ export function Verify() {
   );
 }
 
-const SOCIAL: [string, any][] = [
-  ['Google', <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>],
-  ['Apple', <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#111" d="M16.4 12.7c0-2.6 2.1-3.8 2.2-3.9a4.8 4.8 0 0 0-3.8-2c-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9a5 5 0 0 0-4.2 2.6c-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 2 .8 3.3.8 1.4 0 2.2-1.2 3-2.5a10 10 0 0 0 1.4-2.8c-.1 0-2.7-1-2.7-4.2zM13.9 5c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>],
-  ['Microsoft', <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#F25022" d="M1 1h10.5v10.5H1z"/><path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z"/><path fill="#00A4EF" d="M1 12.5h10.5V23H1z"/><path fill="#FFB900" d="M12.5 12.5H23V23H12.5z"/></svg>],
-];
 
 export function Login() {
   const [email, setEmail] = createSignal(''); const [pw, setPw] = createSignal('');
@@ -184,7 +183,7 @@ export function Login() {
     setBusy(true); setErr('');
     try { const r = await client.post<AuthTokens>('/auth/login', v.data); client.setSession(r); await refreshBadges(); navigate('/', true); }
     catch (e) {
-      if (e instanceof ApiError && e.code === 'EMAIL_NOT_VERIFIED') { const r = await client.post('/auth/resend-otp', { email: email() }).catch(() => ({})); sessionStorage.setItem('lits.devcode', (r as any).devCode ?? ''); navigate(`/verify?email=${encodeURIComponent(email())}`); return; }
+      if (e instanceof ApiError && e.code === 'EMAIL_NOT_VERIFIED') { const r = await client.post('/auth/resend-otp', { email: email() }).catch(() => ({})); sessionStorage.setItem('lits.devcode', (r as any).devCode ?? ''); sessionStorage.setItem('lits.mailfail', (r as any).emailDelivered === false && !(r as any).devCode ? '1' : ''); navigate(`/verify?email=${encodeURIComponent(email())}`); return; }
       setErr(errMsg(e));
     } finally { setBusy(false); }
   }
@@ -198,8 +197,6 @@ export function Login() {
         <div class="text-right"><a href="#/forgot" class="text-sm font-semibold">Forgot password?</a></div>
         <Show when={err()}><p class="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{err()}</p></Show>
         <button class="btn btn-primary w-full py-4 text-base" disabled={busy()}>{busy() ? <Spinner /> : 'Sign In'}</button>
-        <div class="flex items-center gap-3 py-2 text-sm text-muted"><span class="h-px flex-1 bg-line" />or continue with<span class="h-px flex-1 bg-line" /></div>
-        <div class="grid grid-cols-3 gap-3">{SOCIAL.map(([n, mark]) => <button type="button" onClick={() => toast(`Sign in with ${n} is coming soon`)} class="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 py-3 text-sm font-medium text-slate-700">{mark}{n}</button>)}</div>
         <p class="pt-3 text-center text-sm">Don't have an account? <a href="#/role" class="font-bold text-brand-600">Sign Up</a></p>
       </form>
     </DarkBg>

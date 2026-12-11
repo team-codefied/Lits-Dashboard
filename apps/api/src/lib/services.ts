@@ -1,11 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from './env.js';
 import { prisma } from './db.js';
 
 /* ---------- Email adapter ---------- */
 export interface EmailResult { delivered: boolean; provider: string }
+let mailer: Transporter | undefined;
 export async function sendEmail(to: string, subject: string, text: string): Promise<EmailResult> {
   if (env.EMAIL_PROVIDER === 'resend') {
     if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY missing');
@@ -16,11 +18,22 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
         body: JSON.stringify({ from: env.EMAIL_FROM, to, subject, text }),
         signal: AbortSignal.timeout(8000),
       });
-      if (!res.ok) { console.error('[email] resend failed', res.status); return { delivered: false, provider: 'resend' }; }
+      if (!res.ok) { console.error('[email] resend failed', res.status, (await res.text().catch(() => '')).slice(0, 300)); return { delivered: false, provider: 'resend' }; }
       return { delivered: true, provider: 'resend' };
     } catch (e) {
       console.error('[email] resend error', (e as Error).message);
       return { delivered: false, provider: 'resend' };
+    }
+  }
+  if (env.EMAIL_PROVIDER === 'smtp') {
+    try {
+      if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS) throw new Error('SMTP_HOST, SMTP_USER and SMTP_PASS must be set');
+      mailer ??= nodemailer.createTransport({ host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE === 'true', auth: { user: env.SMTP_USER, pass: env.SMTP_PASS }, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000 });
+      await mailer.sendMail({ from: env.EMAIL_FROM, to, subject, text });
+      return { delivered: true, provider: 'smtp' };
+    } catch (e) {
+      console.error('[email] smtp error', (e as Error).message);
+      return { delivered: false, provider: 'smtp' };
     }
   }
   // console provider: development only. Does NOT deliver email.

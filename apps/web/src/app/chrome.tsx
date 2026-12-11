@@ -1,5 +1,5 @@
 import { For, Show, type JSX } from 'solid-js';
-import { Home, LayoutGrid, Store, MessageSquare, Heart, User, BarChart3, Package, FileText, Bell, ArrowLeft, ChevronRight, GraduationCap } from 'lucide-solid';
+import { Home, LayoutGrid, Store, MessageSquare, Heart, User, BarChart3, Package, FileText, Bell, ArrowLeft, ChevronRight } from 'lucide-solid';
 import { navigate, pathOnly, back } from '../lib/router';
 import { enqBadge, unread, user } from './state';
 
@@ -8,10 +8,10 @@ const buyerTabs = (): Tab[] => [
   { to: '/home', label: 'Home', icon: Home }, { to: '/products', label: 'Products', icon: LayoutGrid }, { to: '/suppliers', label: 'Suppliers', icon: Store },
   { to: '/enquiries', label: 'Enquiries', icon: MessageSquare, badge: enqBadge }, { to: '/saved', label: 'Saved', icon: Heart }, { to: '/profile', label: 'Profile', icon: User },
 ];
-// Supplier nav: the designs' Home (dashboard), Products, Enquiries, Analytics, Orders, Learn and Profile.
+// Supplier nav: the designs' Home (dashboard), Products, Enquiries, Analytics, Orders and Profile.
 const bizTabs = (): Tab[] => [
   { to: '/dashboard', label: 'Home', icon: Home }, { to: '/my-products', label: 'Products', icon: Package }, { to: '/enquiries', label: 'Enquiries', icon: MessageSquare, badge: enqBadge },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 }, { to: '/orders', label: 'Orders', icon: FileText }, { to: '/learn', label: 'Learn', icon: GraduationCap }, { to: '/profile', label: 'Profile', icon: User },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3 }, { to: '/orders', label: 'Orders', icon: FileText }, { to: '/profile', label: 'Profile', icon: User },
 ];
 
 export function BottomNav() {

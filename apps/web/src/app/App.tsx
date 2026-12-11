@@ -8,11 +8,10 @@ import { Home, ProductDetail, Products, Saved, SupplierProfile, Suppliers } from
 import { EnquiryDetail, Enquiries, Notifications, Orders, Profile } from './shared';
 import { BusinessProfile, Dashboard, MyProducts } from './business';
 import { Analytics } from './analytics';
-import { Learn } from './learn';
 
 const AUTH_PAGES = ['/splash', '/role', '/register', '/verify', '/login', '/forgot'];
-const NEEDS_LOGIN = ['/enquiries', '/saved', '/profile', '/notifications', '/orders', '/dashboard', '/my-products', '/analytics', '/business-profile', '/learn'];
-const BUSINESS_ONLY = ['/dashboard', '/my-products', '/analytics', '/business-profile', '/learn'];
+const NEEDS_LOGIN = ['/enquiries', '/saved', '/profile', '/notifications', '/orders', '/dashboard', '/my-products', '/analytics', '/business-profile'];
+const BUSINESS_ONLY = ['/dashboard', '/my-products', '/analytics', '/business-profile'];
 const BUYER_ONLY = ['/home', '/products', '/suppliers', '/saved'];
 
 export default function App() {
@@ -60,7 +59,6 @@ export default function App() {
               <Match when={p() === '/my-products'}><MyProducts /></Match>
               <Match when={p() === '/analytics'}><Analytics /></Match>
               <Match when={p() === '/business-profile'}><BusinessProfile /></Match>
-              <Match when={p() === '/learn'}><Learn /></Match>
             </Switch>
           </Shell>
         </Match>
