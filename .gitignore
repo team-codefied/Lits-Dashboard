@@ -13,3 +13,7 @@ LITS-debug.apk
 Design
 apps/web/ios/App/CapApp-SPM/symlinks
 *.log
+
+# Real environment files (secrets) never go to Git; only the *.example templates do
+.env.*
+!.env.example
