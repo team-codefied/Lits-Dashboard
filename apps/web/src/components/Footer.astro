@@ -1,5 +1,6 @@
 ---
 import PreRegister from './PreRegister';
+import { CONTACT_EMAIL } from '../site';
 const quick = [['Home', '/'], ['Features', '/features'], ['How It Works', '/how-it-works'], ['For Tradespeople', '/for-tradespeople'], ['For Customers', '/for-customers']];
 // Social accounts don't exist yet, so these are shown as in the design but not linked.
 const social = [
@@ -19,7 +20,7 @@ const social = [
       </ul>
     </div>
     <nav aria-label="Quick links" class="lg:border-l lg:border-white/20 lg:px-10"><h3 class="mb-3 text-base font-bold">Quick Links</h3><ul class="space-y-1.5 text-[15px] text-white/90">{quick.map(([l, h]) => <li><a href={h} class="hover:text-brand-400">{l}</a></li>)}</ul></nav>
-    <nav aria-label="Company" class="lg:border-l lg:border-white/20 lg:px-10"><h3 class="mb-3 text-base font-bold">Company</h3><ul class="space-y-1.5 text-[15px] text-white/90"><li><a href="/about" class="hover:text-brand-400">About Us</a></li><li><a href="/blog" class="hover:text-brand-400">Blog</a></li><li><a href="/contact" class="hover:text-brand-400">Contact Us</a></li></ul></nav>
+    <nav aria-label="Company" class="lg:border-l lg:border-white/20 lg:px-10"><h3 class="mb-3 text-base font-bold">Company</h3><ul class="space-y-1.5 text-[15px] text-white/90"><li><a href="/about" class="hover:text-brand-400">About Us</a></li><li><a href="/blog" class="hover:text-brand-400">Blog</a></li>{CONTACT_EMAIL && <li><a href="/contact" class="hover:text-brand-400">Contact Us</a></li>}</ul></nav>
     <div class="lg:border-l lg:border-white/20 lg:pl-10"><h3 class="mb-3 text-base font-bold">Stay Updated</h3><p class="mb-4 max-w-[300px] text-[15px] text-white/90">Get launch updates, trade tips and exclusive offers from LITS.</p><div class="max-w-[300px]"><PreRegister client:visible compact /></div></div>
   </div>
   <div class="mx-auto max-w-[1300px] px-5 lg:px-10">

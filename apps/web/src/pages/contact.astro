@@ -1,11 +1,14 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import CtaBand from '../components/CtaBand.astro';
+import { CONTACT_EMAIL } from '../site';
+// Hidden until the client supplies a real support mailbox (src/site.ts): the page then redirects home.
+if (!CONTACT_EMAIL) return Astro.redirect('/');
 ---
-<SiteLayout title="Contact Us" description="Get in touch with the LITS team." >
+<SiteLayout title="Contact Us" description="Get in touch with the LITS team.">
   <section class="mx-auto max-w-3xl px-5 py-20">
     <h1 class="h-display text-4xl">Contact <span class="text-brand-500">Us</span></h1>
-    <p class="mt-4 text-lg">Questions about LITS, partnerships or support? Email <a class="font-bold underline" href="mailto:hello@lits.example">hello@lits.example</a> (placeholder address — set the real support mailbox before launch).</p>
+    <p class="mt-4 text-lg">Questions about LITS, partnerships or support? Email <a class="font-bold underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and the team will get back to you.</p>
   </section>
   <CtaBand title="Get Early Access to" hl="LITS" text="Pre-register for launch updates." />
 </SiteLayout>

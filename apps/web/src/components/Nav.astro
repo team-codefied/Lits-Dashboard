@@ -1,6 +1,6 @@
 ---
 const { active } = Astro.props;
-// Website deploys (WEB_ONLY=1) send Pre-Register to the on-page form; Log In always opens the web app's sign-in.
+// Website deploys (WEB_ONLY=1) send Pre-Register to the on-page form. There is no Log In button: sign-in lives in the app and /admin.
 const webOnly = process.env.WEB_ONLY === '1';
 const preRegHref = webOnly ? '#pre-register' : '/app/#/register';
 const links = [['Home', '/', 'home'], ['Features', '/features', 'features'], ['How It Works', '/how-it-works', 'how'], ['For Tradespeople', '/for-tradespeople', 'trade'], ['For Customers', '/for-customers', 'customers'], ['About', '/about', 'about']];
@@ -14,7 +14,6 @@ const links = [['Home', '/', 'home'], ['Features', '/features', 'features'], ['H
       ))}
     </nav>
     <div class="hidden items-center gap-3 xl:flex">
-      <a href="/app/#/login" class="inline-flex h-12 items-center rounded-full border-2 border-navy-900 px-7 font-semibold text-navy-900 transition hover:bg-navy-900 hover:text-white">Log In</a>
       <a href={preRegHref} class="inline-flex h-12 items-center rounded-full bg-brand-500 px-7 font-bold text-navy-900 shadow-sm transition hover:bg-brand-400">Pre-Register</a>
     </div>
     <button id="menu-btn" class="grid size-11 place-items-center rounded-lg border border-slate-200 xl:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
@@ -26,7 +25,6 @@ const links = [['Home', '/', 'home'], ['Features', '/features', 'features'], ['H
       {links.map(([l, h, k]) => <a href={h} aria-current={active === k ? 'page' : undefined} class={`border-b border-slate-100 py-3 font-semibold ${active === k ? 'text-accent' : 'text-navy-900'}`}>{l}</a>)}
     </nav>
     <div class="mt-4 flex gap-3">
-      <a href="/app/#/login" class="inline-flex h-12 flex-1 items-center justify-center rounded-full border-2 border-navy-900 font-semibold">Log In</a>
       <a href={preRegHref} class="inline-flex h-12 flex-1 items-center justify-center rounded-full bg-brand-500 font-bold text-navy-900">Pre-Register</a>
     </div>
   </div>

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:4321'),
   output: 'static',
-  integrations: [solid(), sitemap({ filter: (p) => !/\/(app|admin)\/?$/.test(p) })],
+  integrations: [solid(), sitemap({ filter: (p) => !/\/(app|admin|contact)\/?$/.test(p) })],
   vite: {
     plugins: [tailwindcss()],
     // Compile the shared Zod schemas from source, so the build never depends on a prebuilt dist/ or workspace symlink.
