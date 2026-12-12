@@ -53,7 +53,7 @@ export function Modal(p: { open: boolean; onClose: () => void; title: string; ch
   return (
     <Show when={open()}>
       <div class="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 sm:items-center" onClick={(e) => e.target === e.currentTarget && p.onClose()}>
-        <div ref={ref} tabindex="-1" role="dialog" aria-modal="true" aria-label={p.title} class="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl outline-none sm:rounded-3xl">
+        <div ref={ref} tabindex="-1" role="dialog" aria-modal="true" aria-label={p.title} class="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl outline-none sm:rounded-3xl">
           <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-extrabold">{p.title}</h2><button class="grid size-10 place-items-center rounded-full hover:bg-slate-100" onClick={p.onClose} aria-label="Close"><X size={20} /></button></div>
           {p.children}
         </div>

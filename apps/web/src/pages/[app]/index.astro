@@ -12,6 +12,10 @@ export function getStaticPaths() {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Android app only: without viewport-fit=cover, Capacitor keeps the whole page clear of the status and navigation bars. -->
+    <script is:inline>
+      if (/Android/i.test(navigator.userAgent) && window.Capacitor?.isNativePlatform?.()) document.querySelector('meta[name=viewport]').content = 'width=device-width, initial-scale=1';
+    </script>
     <meta name="theme-color" content="#0a1730" />
     <meta name="robots" content="noindex" />
     <title>LITS App</title>
