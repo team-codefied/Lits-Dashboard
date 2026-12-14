@@ -8,6 +8,7 @@ import { Home, ProductDetail, Products, Saved, SupplierProfile, Suppliers } from
 import { EnquiryDetail, Enquiries, Notifications, Orders, Profile } from './shared';
 import { BusinessProfile, Dashboard, MyProducts } from './business';
 import { Analytics } from './analytics';
+import { syncStatusBar } from './statusbar';
 
 const AUTH_PAGES = ['/splash', '/role', '/register', '/verify', '/login', '/forgot'];
 const NEEDS_LOGIN = ['/enquiries', '/saved', '/profile', '/notifications', '/orders', '/dashboard', '/my-products', '/analytics', '/business-profile'];
@@ -16,6 +17,8 @@ const BUYER_ONLY = ['/home', '/products', '/suppliers', '/saved'];
 
 export default function App() {
   onMount(() => { if (!location.hash) navigate('/splash', true); refreshBadges(); });
+
+  createEffect(() => { pathOnly(); syncStatusBar(); });
 
   // Route guards (UI only — the API enforces the real permissions).
   createEffect(() => {

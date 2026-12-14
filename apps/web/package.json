@@ -12,7 +12,8 @@
     "build:mobile": "astro build && node scripts/build-mobile.mjs",
     "cap:sync": "pnpm run build:mobile && cap sync",
     "cap:android": "pnpm run cap:sync && cap open android",
-    "cap:ios": "pnpm run cap:sync && cap open ios"
+    "cap:ios": "pnpm run cap:sync && cap open ios",
+    "ios": "node scripts/ios.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
