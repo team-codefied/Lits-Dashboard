@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
-import { AuditLog, Business, Enquiry, Order, PreRegistration, Product, User, closeDb, sequelize } from '../src/lib/db.js';
+import { AuditLog, Business, Enquiry, Order, PreRegistration, Product, User, closeDb, sequelize, MediaAsset } from '../src/lib/db.js';
+import { storage } from '../src/lib/services.js';
 
 const byEmail = async (email: string): Promise<any> => { const u = await User.findOne({ where: { email } }); if (!u) throw new Error(`no user ${email}`); return u; };
 
@@ -327,5 +328,45 @@ describe('Rows written by the old Prisma code', () => {
     expect(biz.status).toBe(200);
     expect(biz.body.services).toEqual([]);
     expect((await call('GET', '/products?pageSize=50')).status).toBe(200);
+  });
+});
+
+describe('Deleting your own account', () => {
+  it('deletes a supplier with their business, products and uploaded files', async () => {
+    const me = await byEmail('cef@lits.test');
+    const biz: any = await Business.findOne({ where: { ownerId: me.id } });
+    const key = await storage.put(Buffer.from('%PDF-test'), '.pdf');
+    await MediaAsset.create({ ownerId: me.id, filename: 'doc.pdf', storageKey: key, mime: 'application/pdf', size: 9, isPrivate: true });
+    const tok = (await call('POST', '/auth/login', undefined, { email: me.email, password: 'Password123' })).body.accessToken;
+    expect((await call('POST', '/me/delete', tok, { password: 'Password123' })).status).toBe(200);
+    expect(await Business.count({ where: { id: biz.id } })).toBe(0);
+    expect(await Product.count({ where: { businessId: biz.id } })).toBe(0);
+    expect(await Order.count({ where: { businessId: biz.id } })).toBe(0);
+    await expect(storage.read(key)).rejects.toThrow();
+  });
+
+  it('deletes a customer who has enquiries, orders and reviews', async () => {
+    const me = await byEmail('sarah@lits.test');
+    const login = await call('POST', '/auth/login', undefined, { email: 'sarah@lits.test', password: 'Password123' });
+    const tok = login.body.accessToken;
+    const biz: any = await Business.findOne();
+    expect((await call('POST', '/enquiries', tok, { businessId: biz.id, message: 'Quote please' })).status).toBe(201);
+    expect((await call('POST', `/businesses/${biz.id}/reviews`, tok, { rating: 1, body: 'bye' })).status).toBe(201);
+    const before: any = await Business.findByPk(biz.id);
+    expect((await call('POST', '/me/delete', tok, { password: 'WrongPass123' })).status).toBe(400);
+    expect(await User.count({ where: { id: me.id } })).toBe(1);
+    expect((await call('POST', '/me/delete', tok, { password: 'Password123' })).status).toBe(200);
+    expect(await User.count({ where: { id: me.id } })).toBe(0);
+    expect(await Order.count({ where: { buyerId: me.id } })).toBe(0);
+    expect(await Enquiry.count({ where: { customerId: me.id } })).toBe(0);
+    expect(((await Business.findByPk(biz.id)) as any).ratingCount).toBe(before.ratingCount - 1);
+    expect((await call('GET', '/me', tok)).status).toBe(401);
+    expect((await call('POST', '/auth/login', undefined, { email: 'sarah@lits.test', password: 'Password123' })).status).toBe(401);
+  });
+
+  it('refuses without a login and refuses admins', async () => {
+    expect((await call('POST', '/me/delete', undefined, { password: 'Password123' })).status).toBe(401);
+    const admin = await call('POST', '/auth/login', undefined, { email: 'admin@lits.test', password: 'Password123' });
+    expect((await call('POST', '/me/delete', admin.body.accessToken, { password: 'Password123' })).status).toBe(403);
   });
 });

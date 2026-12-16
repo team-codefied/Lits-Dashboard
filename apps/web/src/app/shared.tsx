@@ -205,6 +205,16 @@ export function Profile() {
     try { await client.post('/me/password', v.data); toast('Password changed — please sign in again'); setPw(false); await client.logout(); navigate('/login'); } catch (e) { setErr({ pw: e instanceof Error ? e.message : 'Failed' }); } finally { setBusy(false); }
   }
   const logout = async () => { await client.logout(); setUnread(0); navigate('/login', true); };
+  const [del, setDel] = createSignal(false); const [delPw, setDelPw] = createSignal('');
+  const openDelete = () => { setDelPw(''); setErr({}); setDel(true); };
+  async function deleteAccount(e: Event) {
+    e.preventDefault();
+    if (!delPw()) { setErr({ del: 'Enter your password to confirm' }); return; }
+    setBusy(true); setErr({});
+    try { await client.post('/me/delete', { password: delPw() }); setDel(false); await client.logout(); setUnread(0); toast('Your account has been deleted'); navigate('/role', true); }
+    catch (x) { setErr({ del: x instanceof Error ? x.message : 'Failed' }); }
+    finally { setBusy(false); }
+  }
   return (
     <div class="bg-[#f7f8fa]"><header class="flex items-start justify-between gap-3 px-4 pb-3 pt-5 safe-top"><div><h1 class="text-[1.9rem] font-extrabold leading-tight">My Profile</h1><p class="text-slate-500">Manage your account, business and preferences</p></div><button class="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-medium shadow-sm" onClick={openEdit}><Pencil size={18} />Edit</button></header>
       <Show when={me.error}><ErrorBox error={me.error} retry={refetch} /></Show>
@@ -225,10 +235,16 @@ export function Profile() {
             <Info icon={PoundSterling} title="Currency" value="GBP (£)" /></section>
           <section class="rounded-2xl bg-white px-4 shadow-sm"><h3 class="pt-4 text-lg font-bold">Security</h3><Row icon={Lock} title="Change Password" sub="Update your password regularly" onClick={() => { setPf({ currentPassword: '', newPassword: '' }); setErr({}); setPw(true); }} /></section>
           <button class="flex w-full items-center justify-center gap-2 rounded-xl bg-red-50 py-3.5 text-lg font-medium text-red-500" onClick={() => setOut(true)}><LogOut size={20} />Log Out</button>
+          <button class="w-full py-3 text-sm font-medium text-slate-500 underline underline-offset-4" onClick={openDelete}>Delete account</button>
         </div>
       </Show>
       <Modal open={edit()} onClose={() => setEdit(false)} title="Personal information"><form class="space-y-4" onSubmit={save} novalidate><Field label="Full name" error={err().name}><input class="input" value={f().name} onInput={(e) => setF({ ...f(), name: e.currentTarget.value })} /></Field><Field label="Phone" error={err().phone}><input class="input" type="tel" value={f().phone} onInput={(e) => setF({ ...f(), phone: e.currentTarget.value })} /></Field><Field label="City"><input class="input" value={f().city} onInput={(e) => setF({ ...f(), city: e.currentTarget.value })} /></Field><button class="btn btn-primary w-full" disabled={busy()}>{busy() ? <Spinner /> : 'Save changes'}</button></form></Modal>
       <Modal open={pw()} onClose={() => setPw(false)} title="Change password"><form class="space-y-4" onSubmit={changePw} novalidate><Field label="Current password"><input class="input" type="password" autocomplete="current-password" value={pf().currentPassword} onInput={(e) => setPf({ ...pf(), currentPassword: e.currentTarget.value })} /></Field><Field label="New password" error={err().pw} hint="At least 8 characters, with a letter and a number"><input class="input" type="password" autocomplete="new-password" value={pf().newPassword} onInput={(e) => setPf({ ...pf(), newPassword: e.currentTarget.value })} /></Field><button class="btn btn-primary w-full" disabled={busy()}>{busy() ? <Spinner /> : 'Update password'}</button></form></Modal>
+      <Modal open={del()} onClose={() => setDel(false)} title="Delete your account?"><form class="space-y-4" onSubmit={deleteAccount} novalidate>
+        <p class="text-sm text-slate-600">This permanently removes your account, enquiries, orders, reviews and uploaded files{isBusinessUser() ? ', and your business profile and products' : ''}. It cannot be undone.</p>
+        <Field label="Your password" error={err().del}><input class="input" type="password" autocomplete="current-password" value={delPw()} onInput={(e) => setDelPw(e.currentTarget.value)} /></Field>
+        <div class="flex gap-3"><button type="button" class="btn btn-outline flex-1" onClick={() => setDel(false)}>Cancel</button><button class="btn flex-1 bg-red-600 text-white hover:bg-red-700" disabled={busy()}>{busy() ? <Spinner /> : 'Delete forever'}</button></div>
+      </form></Modal>
       <Confirm open={out()} onClose={() => setOut(false)} title="Log out?" text="You'll need to sign in again to access your account." confirmLabel="Log out" danger onConfirm={logout} />
     </div>
   );

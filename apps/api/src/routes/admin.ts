@@ -1,9 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { adminProductDecisionSchema, adminUserUpdateSchema, adminVerificationDecisionSchema, categorySchema, USER_STATUSES } from '@lits/shared';
-import { AuditLog, Business, Category, Enquiry, EnquiryMessage, MediaAsset, Notification, Op, Order, PreRegistration, Product, Quotation, RefreshToken, Review, User, Verification, VerificationDocument, contains, countBy, lit, pageOpts, plain, recalcRating, sumOf, tx } from '../lib/db.js';
+import { AuditLog, Business, Category, Enquiry, MediaAsset, Notification, Op, Order, PreRegistration, Product, Quotation, RefreshToken, Review, User, Verification, VerificationDocument, contains, countBy, lit, pageOpts, plain, recalcRating, sumOf, tx } from '../lib/db.js';
 import { HttpError, badRequest, forbidden, notFound } from '../lib/errors.js';
-import { audit, notify } from '../lib/services.js';
+import { audit, notify, deleteAccount } from '../lib/services.js';
 import { num, slugify } from '../lib/util.js';
 import { parse } from '../app.js';
 
@@ -84,12 +84,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const u: any = await User.findByPk(id, { include: [{ model: Business, as: 'business', attributes: ['id'] }] });
     if (!u) throw notFound('User not found');
     if (u.role === 'ADMIN') throw forbidden('Admin accounts cannot be deleted here');
-    await tx(async (t) => {
-      // Orders and messages reference users without cascading deletes, so clear them first.
-      await Order.destroy({ where: { [Op.or]: [{ buyerId: id }, ...(u.business ? [{ businessId: u.business.id }] : [])] }, transaction: t });
-      await EnquiryMessage.destroy({ where: { senderId: id }, transaction: t });
-      await User.destroy({ where: { id }, transaction: t }); // the database cascades the rest (business, products, enquiries, files...)
-    });
+    await deleteAccount({ id, email: u.email, businessId: u.business?.id });
     await audit(req.me.id, 'user.delete', 'User', id, { email: u.email, role: u.role });
     return { ok: true };
   });

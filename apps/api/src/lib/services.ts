@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from './env.js';
-import { AuditLog, Notification } from './db.js';
+import { AuditLog, EnquiryMessage, MediaAsset, Notification, Op, Order, PreRegistration, Review, User, recalcRating, tx } from './db.js';
 
 /* ---------- Email adapter ---------- */
 export interface EmailResult { delivered: boolean; provider: string }
@@ -54,6 +54,10 @@ export const storage = {
     if (key.includes('/') || key.includes('\\') || key.includes('..')) throw new Error('bad key');
     return fs.readFile(path.join(root, key));
   },
+  async remove(key: string) {
+    if (key.includes('/') || key.includes('\\') || key.includes('..')) throw new Error('bad key');
+    await fs.rm(path.join(root, key), { force: true });
+  },
 };
 
 /* ---------- Notifications + audit ---------- */
@@ -62,4 +66,20 @@ export async function notify(userId: string, type: string, title: string, body?:
 }
 export async function audit(actorId: string | null, action: string, entity: string, entityId?: string, meta: Record<string, unknown> = {}) {
   await AuditLog.create({ actorId, action, entity, entityId: entityId ?? null, meta });
+}
+
+/* ---------- Account deletion (used by the user themself and by an admin) ---------- */
+export async function deleteAccount(user: { id: string; email: string; businessId?: string | null }) {
+  const files = ((await MediaAsset.findAll({ where: { ownerId: user.id } })) as any[]).map((a) => a.storageKey as string);
+  const reviewed = ((await Review.findAll({ where: { authorId: user.id } })) as any[]).map((r) => r.businessId as string);
+  await tx(async (t) => {
+    // Orders and messages reference users without cascading deletes, so clear them first.
+    await Order.destroy({ where: { [Op.or]: [{ buyerId: user.id }, ...(user.businessId ? [{ businessId: user.businessId }] : [])] }, transaction: t });
+    await EnquiryMessage.destroy({ where: { senderId: user.id }, transaction: t });
+    await PreRegistration.destroy({ where: { email: user.email }, transaction: t });
+    await User.destroy({ where: { id: user.id }, transaction: t }); // the database cascades the rest (business, products, enquiries, reviews...)
+    for (const businessId of new Set(reviewed)) await recalcRating(businessId, t);
+  });
+  // Uploaded files live on disk, outside the database. A failure here must not bring the account back.
+  for (const key of files) await storage.remove(key).catch((e) => console.error('[storage] could not remove', key, (e as Error).message));
 }

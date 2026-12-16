@@ -28,5 +28,5 @@ For each later upload, raise **Build** (General tab) by one.
 - The clock and battery are readable on dark and light screens.
 - "Use my location" and photo upload ask for permission and work.
 
-## Before a public App Store release
-Apple requires apps with sign-up to let users delete their own account inside the app. LITS does not have this yet.
+## Account deletion
+Apple requires apps with sign-up to let users delete their account in the app. It is under **Profile → Delete account** and asks for the password. Mention this in the App Review notes and give the reviewer a test account.

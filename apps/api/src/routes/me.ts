@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { changePasswordSchema, profileUpdateSchema, reviewSchema } from '@lits/shared';
 import { Business, Category, Enquiry, countOf, MediaAsset, Notification, Order, Product, Quotation, RefreshToken, Review, SavedItem, User, Verification, VerificationDocument, Op, mustFind, pageOpts, plain, recalcRating, tx, withCategories } from '../lib/db.js';
 import { HttpError, badRequest, forbidden, notFound } from '../lib/errors.js';
-import { audit, notify } from '../lib/services.js';
+import { audit, notify, deleteAccount } from '../lib/services.js';
 import { bizCard, originFrom, productCard } from '../lib/serialize.js';
 import { parse } from '../app.js';
 import { sessionUser } from './auth.js';
@@ -29,6 +29,17 @@ export async function meRoutes(app: FastifyInstance) {
     await User.update(data, { where: { id: req.me.id } });
     const u: any = await mustFind(User, req.me.id, { include: [{ model: Business, as: 'business', attributes: ['id'] }] });
     return { user: sessionUser(u) };
+  });
+
+  // Permanent, self-service account deletion (required by the app stores). The password confirms it is really them.
+  app.post('/me/delete', { ...authed, config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req) => {
+    const { password } = parse(z.object({ password: z.string().min(1).max(200) }), req.body);
+    const u: any = await User.findByPk(req.me.id, { include: [{ model: Business, as: 'business', attributes: ['id'] }] });
+    if (u.role === 'ADMIN') throw forbidden('Admin accounts cannot be deleted here');
+    if (!(await bcrypt.compare(password, u.passwordHash))) throw new HttpError(400, 'INVALID_CREDENTIALS', 'Password is incorrect');
+    await deleteAccount({ id: u.id, email: u.email, businessId: u.business?.id });
+    await audit(u.id, 'user.self_delete', 'User', u.id, { role: u.role }); // no personal details kept
+    return { ok: true };
   });
 
   app.post('/me/password', { ...authed, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
