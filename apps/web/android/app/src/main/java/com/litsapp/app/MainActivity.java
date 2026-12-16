@@ -1,4 +1,4 @@
-package uk.co.lits.app;
+package com.litsapp.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

@@ -15,7 +15,7 @@ pnpm --filter @lits/web ios
 The last command builds the app against `https://lits-backend.codefied.online`, syncs the Xcode project and opens it.
 
 ## Upload
-1. In App Store Connect create the app with bundle ID `uk.co.lits.app` (first time only).
+1. In App Store Connect create the app with bundle ID `com.litsapp.app` (first time only).
 2. In Xcode, select the **App** target, then **Signing & Capabilities**, and pick your team.
 3. Choose **Any iOS Device** as the destination.
 4. **Product → Archive**, then **Distribute App → App Store Connect**.
