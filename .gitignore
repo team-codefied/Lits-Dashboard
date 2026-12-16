@@ -16,3 +16,6 @@ apps/web/ios/App/CapApp-SPM/symlinks
 # Real environment files (secrets) never go to Git; only the *.example templates do
 .env.*
 !.env.example
+
+# Data backups hold personal data
+backups/

@@ -60,11 +60,11 @@ export function Home() {
         </section>
         <div class="mb-3 mt-6 flex items-center justify-between"><h2 class="text-[1.4rem] font-extrabold">Nearby Suppliers</h2><a href="#/suppliers" class="flex items-center gap-1 font-medium">View All <ChevronRight size={18} /></a></div>
         <Show when={!near.loading() || near.items().length} fallback={<SkeletonList n={1} h="h-72" />}>
-          <Show when={!near.error()} fallback={<ErrorBox error={near.error()} retry={near.reload} />}><div class="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2"><For each={near.items()}>{(b) => <SupplierCard b={b} compact />}</For></div></Show>
+          <Show when={!near.error()} fallback={<ErrorBox error={near.error()} retry={near.reload} />}><Show when={near.items().length} fallback={<Empty title="No suppliers yet" text="Local suppliers will appear here as they join LITS." />}><div class="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2"><For each={near.items()}>{(b) => <SupplierCard b={b} compact />}</For></div></Show></Show>
         </Show>
         <div class="mb-3 mt-6 flex items-center justify-between"><h2 class="text-[1.4rem] font-extrabold">Featured Products</h2><a href="#/products" class="flex items-center gap-1 font-medium">View All <ChevronRight size={18} /></a></div>
         <Show when={!feat.loading() || feat.items().length} fallback={<SkeletonList n={1} h="h-40" />}>
-          <div class="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-4"><For each={feat.items()}>{(p) => <MiniProduct p={p} />}</For></div>
+          <Show when={feat.items().length} fallback={<Empty title="No products yet" text="Products from local suppliers will appear here." />}><div class="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-4"><For each={feat.items()}>{(p) => <MiniProduct p={p} />}</For></div></Show>
         </Show>
       </div>
     </div>
